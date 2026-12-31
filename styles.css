@@ -1,0 +1,328 @@
+/*
+ * This file is part of Moodle - https://moodle.org/
+ *
+ * Moodle is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * Moodle is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+ *
+ * @package    quizaccess_case
+ * @copyright  2026 Fliega {@link http://fliega.com}
+ * @author     Fliega
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+.qacase {
+    --qacase-gap: 1.25rem;
+}
+
+.qacase-split {
+    display: grid;
+    grid-template-columns:
+        calc((100% - var(--qacase-gap)) * var(--qacase-split, 50) / 100)
+        var(--qacase-gap)
+        minmax(0, 1fr);
+    align-items: start;
+}
+
+.qacase-bar {
+    position: sticky;
+    top: var(--qacase-top, 0);
+    z-index: 5;
+    display: flex;
+    flex-wrap: wrap;
+    grid-column: 1 / -1;
+    align-items: center;
+    gap: 0.5rem 1.25rem;
+    margin-bottom: 0.5rem;
+    padding: 0.5rem 0;
+    color: var(--bs-body-color, inherit);
+    background: var(--bs-body-bg, transparent);
+}
+
+.qacase:not(.qacase-narrow) .qacase-bar-quiet,
+.qacase:not(.qacase-narrow) .qacase-panes {
+    display: none;
+}
+
+.qacase-choice {
+    display: flex;
+    gap: 0.25rem;
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+.qacase-button {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 0.375rem;
+    min-height: 2.25rem;
+    max-width: 18rem;
+    padding: 0.25rem 0.75rem;
+    overflow: hidden;
+    border: 1px solid var(--bs-border-color, #dee2e6);
+    border-radius: 0.375rem;
+    color: inherit;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    background: var(--bs-body-bg, transparent);
+}
+
+.qacase-button[hidden] {
+    display: none;
+}
+
+.qacase-button:hover,
+.qacase-button[aria-pressed="true"] {
+    border-color: var(--bs-primary, currentcolor);
+}
+
+.qacase-button[aria-pressed="true"] {
+    font-weight: 600;
+    box-shadow: inset 0 -3px 0 var(--bs-primary, currentcolor);
+}
+
+.qacase-button:focus-visible,
+.qacase-splitter:focus-visible {
+    outline: 3px solid var(--bs-primary, currentcolor);
+    outline-offset: -3px;
+}
+
+.qacase-note {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+}
+
+.qacase-timer {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-inline-start: auto;
+    padding: 0.25rem 0.75rem;
+    border: 1px solid var(--bs-border-color, #dee2e6);
+    border-radius: 0.375rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.qacase-timer-soon {
+    border: 2px solid var(--bs-danger, currentcolor);
+}
+
+.qacase-pane-left {
+    position: sticky;
+    top: calc(var(--qacase-top, 0px) + var(--qacase-bar, 0px) + 0.5rem);
+    display: flex;
+    height: calc(var(--qacase-end, 100vh) - var(--qacase-top, 0px) - var(--qacase-bar, 0px) - 1.5rem);
+    min-height: 14rem;
+}
+
+.qacase-pane-right {
+    min-width: 0;
+}
+
+/* The exhibit fills its pane, and its text scrolls inside. */
+.qacase-pane-left .que.exhibit {
+    display: flex;
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+}
+
+.qacase-pane-left .que.exhibit.qacase-away {
+    display: none;
+}
+
+.qacase-pane-left .que.exhibit > .info {
+    display: none;
+}
+
+.qacase-pane-left .que.exhibit > .content,
+.qacase-pane-left .que.exhibit .formulation {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+}
+
+.qacase-pane-left .qexh {
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+.qacase-pane-left .qexh-scroll {
+    max-height: none;
+}
+
+.qacase-splitter {
+    position: sticky;
+    top: calc(var(--qacase-top, 0px) + var(--qacase-bar, 0px) + 0.5rem);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: calc(var(--qacase-end, 100vh) - var(--qacase-top, 0px) - var(--qacase-bar, 0px) - 1.5rem);
+    min-height: 14rem;
+    cursor: col-resize;
+    touch-action: none;
+}
+
+.qacase-splitter::before {
+    width: 4px;
+    height: 4rem;
+    border-radius: 2px;
+    background: var(--bs-secondary-color, currentcolor);
+    content: "";
+}
+
+.qacase-splitter:hover::before,
+.qacase-dragging .qacase-splitter::before {
+    background: var(--bs-primary, currentcolor);
+}
+
+.qacase-dragging {
+    user-select: none;
+}
+
+.qacase-dragging iframe {
+    pointer-events: none;
+}
+
+/* One pane at a time. */
+.qacase-narrow {
+    display: block;
+}
+
+.qacase-narrow .qacase-splitter,
+.qacase-narrow.qacase-on-questions .qacase-pane-left,
+.qacase-narrow.qacase-split:not(.qacase-on-questions) .qacase-pane-right > .que {
+    display: none;
+}
+
+.qacase-narrow .qacase-pane-left {
+    position: static;
+    margin-bottom: 1rem;
+}
+
+.qacase-evidence {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+}
+
+/* Page with the rules. */
+.qacase-pages {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+    gap: 1rem;
+}
+
+.qacase-pages > .alert {
+    grid-column: 1 / -1;
+    margin: 0;
+}
+
+.qacase-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 1rem;
+    border: 1px solid var(--bs-border-color, #dee2e6);
+    border-radius: 0.5rem;
+    background: var(--bs-body-bg, transparent);
+}
+
+.qacase-card-ruled {
+    border-inline-start: 4px solid var(--bs-primary, currentcolor);
+}
+
+.qacase-card-title {
+    margin: 0;
+    font-size: 1.125rem;
+}
+
+.qacase-card-questions {
+    display: grid;
+    gap: 0.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.qacase-card-questions li {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    overflow-wrap: anywhere;
+}
+
+.qacase-card-exhibit {
+    font-weight: 600;
+}
+
+.qacase-card-number {
+    min-width: 1.25rem;
+    color: var(--bs-secondary-color, inherit);
+}
+
+.qacase-card-rules {
+    display: grid;
+    gap: 0.5rem;
+    margin-top: auto;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--bs-border-color, #dee2e6);
+}
+
+.qacase-card-rule {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+}
+
+.qacase-card-rule .form-check-input {
+    position: static;
+    flex: none;
+    margin: 0;
+}
+
+.qacase-card-rule .form-control {
+    width: 7rem;
+}
+
+.qacase-card-rules .btn {
+    justify-self: start;
+    padding-inline: 0;
+}
+
+@media print {
+    .qacase-split {
+        display: block;
+    }
+
+    .qacase-pane-left,
+    .qacase-bar {
+        position: static;
+        height: auto;
+    }
+
+    .qacase-splitter,
+    .qacase-panes {
+        display: none;
+    }
+}

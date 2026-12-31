@@ -1,0 +1,97 @@
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+/**
+ * Saves the rules of the pages as soon as they are changed.
+ *
+ * @module     quizaccess_case/pages
+ * @module     quizaccess_case/pages
+ * @copyright  2026 Fliega {@link http://fliega.com}
+ * @author     Fliega
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+import {call} from 'core/ajax';
+import {exception} from 'core/notification';
+import Pending from 'core/pending';
+import {getString} from 'core/str';
+import {add as toast} from 'core/toast';
+
+/**
+ * Reads a card.
+ *
+ * @param {HTMLElement} card
+ * @returns {Object}
+ */
+const read = (card) => ({
+    minutes: Math.min(1440, Math.max(0, Number(card.querySelector('[name="minutes"]').value) || 0)),
+    lock: card.querySelector('[name="lock"]').checked,
+    keep: Boolean(card.querySelector('[name="keep"]')?.checked),
+});
+
+/**
+ * Starts the page.
+ *
+ * @param {String} id
+ * @param {Number} cmid
+ */
+export const init = (id, cmid) => {
+    const root = document.getElementById(id);
+    const save = async (cards) => {
+        const pending = new Pending('quizaccess_case/pages');
+        const saved = await Promise.allSettled(call(cards.map((card) => {
+            const {minutes, lock, keep} = read(card);
+            return {
+                methodname: 'quizaccess_case_save_page',
+                args: {
+                    cmid,
+                    page: Number(card.dataset.page),
+                    timelimit: Math.round(minutes * 60),
+                    lockonleave: lock,
+                    keepexhibit: keep,
+                },
+            };
+        })).map((request) => Promise.resolve(request)));
+        const failed = saved.find((result) => result.status === 'rejected');
+        if (failed) {
+            exception(failed.reason);
+        } else {
+            cards.forEach((card) => {
+                const {minutes, lock, keep} = read(card);
+                card.classList.toggle('qacase-card-ruled', Boolean(minutes) || lock || keep);
+            });
+            toast(await getString('changessaved'));
+        }
+        pending.resolve();
+    };
+    root.addEventListener('change', (event) => {
+        const card = event.target.closest('[data-page]');
+        if (card) {
+            save([card]);
+        }
+    });
+    root.addEventListener('click', (event) => {
+        const button = event.target.closest('[data-action="all"]');
+        if (button) {
+            const {minutes, lock} = read(button.closest('[data-page]'));
+            const cards = [...root.querySelectorAll('[data-page]')];
+            cards.forEach((card) => {
+                card.querySelector('[name="minutes"]').value = minutes || '';
+                card.querySelector('[name="lock"]').checked = lock;
+            });
+            save(cards);
+        }
+    });
+};

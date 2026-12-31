@@ -1,0 +1,108 @@
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+/**
+ * Counts down the time of a page.
+ *
+ * The server knows when the page was opened and refuses late answers. This clock only shows the time and goes on in good time.
+ *
+ * @module     quizaccess_case/case_timer
+ * @module     quizaccess_case/case_timer
+ * @copyright  2026 Fliega {@link http://fliega.com}
+ * @author     Fliega
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+/** @type {Number[]} Seconds left at which screen readers are told. */
+const WARNINGS = [300, 60, 10];
+
+/**
+ * Seconds as 1:05 or 1:00:05.
+ *
+ * @param {Number} seconds
+ * @returns {String}
+ */
+const format = (seconds) => {
+    const parts = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60];
+    const [hours, minutes, rest] = parts;
+    const tail = String(rest).padStart(2, '0');
+    return hours ? `${hours}:${String(minutes).padStart(2, '0')}:${tail}` : `${minutes}:${tail}`;
+};
+
+/**
+ * Leaves the page with the button of the quiz, the same way as a click. Offline rules see a normal page change.
+ *
+ * @param {HTMLFormElement} form
+ */
+const leave = (form) => {
+    const button = form.querySelector('[name="next"]');
+    if (button) {
+        button.disabled = false;
+        button.click();
+    }
+};
+
+/**
+ * Starts the clock.
+ *
+ * @param {Object} options
+ * @param {HTMLElement} options.bar
+ * @param {HTMLFormElement} options.form
+ * @param {HTMLElement} options.pane Questions, closed when the time is over
+ * @param {Number} options.left Seconds left when the server wrote the page
+ * @param {Object} options.texts
+ */
+export const start = ({bar, form, pane, left, texts}) => {
+    // A slow connection takes away from the time on the screen, not from the grace on the server.
+    const [entry] = performance.getEntriesByType('navigation');
+    const spent = entry?.responseStart ? performance.now() - entry.responseStart : 0;
+    const end = Date.now() - spent + left * 1000;
+    const box = document.createElement('div');
+    box.className = 'qacase-timer';
+    box.setAttribute('role', 'timer');
+    const icon = document.createElement('i');
+    icon.className = 'fa fa-clock';
+    icon.setAttribute('aria-hidden', 'true');
+    const label = document.createElement('span');
+    label.textContent = texts.timeleft;
+    const time = document.createElement('strong');
+    box.append(icon, label, ' ', time);
+    const status = document.createElement('div');
+    status.className = 'visually-hidden';
+    status.setAttribute('role', 'status');
+    bar.append(box, status);
+    let last = Infinity;
+    let clock = 0;
+    const tick = () => {
+        const rest = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+        time.textContent = format(rest);
+        box.classList.toggle('qacase-timer-soon', rest <= 60);
+        const warning = WARNINGS.filter((limit) => rest <= limit && last > limit).pop();
+        if (warning && last !== Infinity && rest) {
+            status.textContent = texts.timewarning.replace('{time}', format(warning));
+        }
+        last = rest;
+        if (!rest) {
+            clearInterval(clock);
+            label.textContent = texts.timeover;
+            time.textContent = '';
+            status.textContent = texts.timeover;
+            leave(form);
+            pane.inert = true;
+        }
+    };
+    clock = setInterval(tick, 250);
+    tick();
+};
