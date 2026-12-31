@@ -73,9 +73,9 @@ class Workspace {
         this.right.setAttribute('aria-label', texts.questions);
         this.bar = make('div', 'qacase-bar');
         this.root.prepend(this.bar);
-        this.adopt(data);
+        const kept = this.adopt(data);
         this.exhibits = config.exhibits
-            .map((item) => ({...item, node: document.getElementById(`question-${config.usage}-${item.slot}`)}))
+            .map((item) => ({...item, node: kept || document.getElementById(`question-${config.usage}-${item.slot}`)}))
             .filter((item) => item.node);
         if (this.exhibits.length) {
             this.split();
@@ -107,17 +107,19 @@ class Workspace {
      * Takes the exhibit of an earlier page into the form, so that marks and notes are saved from this page too.
      *
      * @param {HTMLElement} data
+     * @returns {HTMLElement|null} The exhibit. It is not yet in the document, so it cannot be found by its id.
      */
     adopt(data) {
         const node = data.querySelector('.que');
         if (!node) {
-            return;
+            return null;
         }
         this.left.append(node);
         const slots = this.root.querySelector('input[name="slots"]');
         if (slots) {
             slots.value = [...slots.value.split(','), this.config.exhibits[0].slot].filter(Boolean).join(',');
         }
+        return node;
     }
 
     /** Moves the exhibits and adds the line between the panes. */
