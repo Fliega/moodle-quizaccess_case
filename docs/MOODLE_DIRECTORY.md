@@ -10,7 +10,7 @@ Split screen for the Moodle quiz: case material on the left, questions on the ri
 
 ## Description
 
-`Quiz access rule` `mod/quiz/accessrule/case`
+`Quiz access rule [mod/quiz/accessrule/case]`
 
 The case on the left, the questions on the right, and no more scrolling. Case Study Workspace is a rule for the normal Moodle quiz and one half of the Case Study suite. **qtype_exhibit** (Exhibit) is required and has to be installed first.
 
