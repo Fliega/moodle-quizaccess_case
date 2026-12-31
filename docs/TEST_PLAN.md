@@ -39,10 +39,18 @@ In "Mrs Adeyemi, 71" the laboratory opens after some time and the imaging once q
 
 ## Automatic tests
 
+| Kind | Command | Covers |
+| --- | --- | --- |
+| Unit | `vendor/bin/phpunit --testsuite quizaccess_case_testsuite` | page rules, late answers, report and groups, evidence, backup, QTI import, personal data |
+| Browser | `php admin/tool/behat/cli/run.php --tags=@quizaccess_case` | journeys of teachers and learners, accessibility |
+| JavaScript | `node --test 'tests/js/*.test.mjs'` | clock of a page, panes and links, case pages, evidence, heatmap, each with a server that fails |
+
+The first two run from the Moodle root, the third in the folder of the plugin. It needs Node 22.15 or newer and no Moodle site. One
+test alone:
+
 ```bash
-vendor/bin/phpunit --testsuite quizaccess_case_testsuite
 vendor/bin/phpunit --testsuite quizaccess_case_testsuite --filter test_closed
-php admin/tool/behat/cli/run.php --tags=@quizaccess_case
+node --test tests/js/timer.test.mjs
 ```
 
 All tests pass without skipped tests. On Moodle 5.x, PHPUnit reports deprecations about annotations in comments. Moodle 4.5
@@ -77,6 +85,8 @@ still needs these annotations. Style checks run with `moodle-plugin-ci`, as in `
 - [ ] TP-27 *Use time limit and lock for all pages*, then change one page. *Automatic: pages.feature*
 - [ ] TP-28 Sequential quiz: going back is refused by the quiz, going on works.
 - [ ] TP-29 Join two pages with rules. The stricter values count.
+- [ ] TP-30 Type `5000`, `-5` and `0.001` minutes into *Case pages*. The page shows at once what is saved: 1440, no limit, no limit.
+      *Automatic: teacher.test.mjs*
 
 ## Attempts to get around the rules
 
@@ -99,6 +109,10 @@ Use the developer tools of the browser or a script.
 - [ ] TP-61 The same with a server that does not answer, and with error 503.
 - [ ] TP-62 End the session in a second window. The next step leads to the login. Answers saved before are there.
 - [ ] TP-63 With the plugin Resilient: disconnect, answer, write a note, mark a passage, reload, connect. All three are saved.
+- [ ] TP-64 Disconnect the network and change a page in *Case pages*, then link evidence in a review. Each time a sentence says that
+      nothing was saved, and the page shows the stored state. *Automatic: teacher.test.mjs*
+- [ ] TP-65 Send the computer to sleep during a page with a time limit and wake it after the end. The page closes at once.
+      *Automatic: timer.test.mjs*
 
 ## Evidence
 
@@ -106,6 +120,10 @@ Use the developer tools of the browser or a script.
       the review options show the right answer.
 - [ ] TP-71 Switch evidence off in the quiz: the button is gone.
 - [ ] TP-72 Remove the evidence again.
+- [ ] TP-73 Select a passage and click *Use selected text as evidence* twice quickly. It is stored once.
+      *Automatic: teacher.test.mjs, workspace.feature*
+- [ ] TP-74 Link evidence to a random question, or call `quizaccess_case_save_evidence` with the slot of an exhibit: refused.
+      *Automatic: analytics_test*
 
 ## Reading report
 
@@ -114,6 +132,9 @@ Use the developer tools of the browser or a script.
 - [ ] TP-82 Download as CSV and JSON. A question named `=1+1` appears as text in the spreadsheet.
 - [ ] TP-83 Less than 8 finished attempts: no comparison between quarters, with a reason.
 - [ ] TP-84 *Measure how long learners read and work* off: nothing is stored for new attempts.
+- [ ] TP-85 Separate groups: a tutor who is only in a group without *Show group in activity menus as participation* sees no attempts.
+      *Automatic: analytics_test, workspace.feature*
+- [ ] TP-86 An exhibit has a tab `Na<135`. The report and its downloads show the whole title. *Automatic: analytics_test*
 
 ## Import
 
@@ -129,6 +150,11 @@ Use the developer tools of the browser or a script.
 - [ ] TP-102 Back up and restore the course with users: attempts, times and rules are in the copy.
 - [ ] TP-103 Data request and deletion for a learner. *Automatic: provider_test*
 - [ ] TP-104 Delete the quiz, run the scheduled task *Delete reading times and page times of deleted attempts*: no rows are left.
+- [ ] TP-105 Data request for a teacher who has linked evidence but has no attempt: the quiz is in the export. After deletion the
+      evidence stays for the learners, without the name. *Automatic: provider_test*
+- [ ] TP-106 Restore a backup in which a row of the page rules was copied by hand. The restore ends, the first row counts.
+      *Automatic: backup_test*
+- [ ] TP-107 Duplicate a quiz whose exhibit has pictures. A learner sees them in the copy. *Automatic: backup_test*
 
 ## Appearance
 

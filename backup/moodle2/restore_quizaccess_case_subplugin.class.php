@@ -140,10 +140,19 @@ class restore_quizaccess_case_subplugin extends restore_mod_quiz_access_subplugi
             'itemname' => self::ITEM,
             'parentitemid' => $quizid,
         ]);
+        $written = [];
         foreach ($rows as $row) {
             $info = backup_controller_dbops::decode_backup_temp_info($row->info);
             $record = $info->attempt ? $this->attempt_row($info) : $this->quiz_row($info, (int) $quizid);
-            if ($record) {
+            // Each page and question has one row. A second one in an edited backup would stop the whole restore.
+            $key = implode('-', [
+                $info->table,
+                $record['attemptid'] ?? '',
+                $record['slotid'] ?? $record['slot'] ?? '',
+                $record['tabkey'] ?? '',
+            ]);
+            if ($record && !isset($written[$key])) {
+                $written[$key] = true;
                 $DB->insert_record("quizaccess_case_$info->table", $record);
             }
         }

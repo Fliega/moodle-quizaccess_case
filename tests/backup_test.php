@@ -44,17 +44,13 @@ require_once($CFG->dirroot . '/backup/util/includes/restore_includes.php');
  */
 final class backup_test extends case_testcase {
     /**
-     * A course with attempts comes back complete, with rules on the new questions.
+     * Copies the course with its attempts into a new one.
+     *
+     * @param callable|null $edit Changes the file of the quiz between backup and restore
+     * @return int Id of the new course
      */
-    public function test_course(): void {
-        global $CFG, $DB, $USER;
-        $this->make_quiz(['caseenabled' => 1, 'casesplit' => 40, 'casetelemetry' => 1, 'caseevidence' => 1, 'casewatermark' => 0]);
-        $this->rule(4, 90, true, true);
-        evidence::save($this->quiz->id, 2, 1, [['t' => 'chart', 'p' => 0, 's' => 1, 'e' => 9]]);
-        $attempt = $this->attempt();
-        local\guard::enter($attempt, 1, 5000);
-        $times = json_encode(['tabs' => ['chart' => 40], 'active' => ['2' => 12], 'first' => ['2' => 9]]);
-        $this->finish($attempt, [1 => ['seen' => 1, 'dwell' => $times, 'scratchpad' => 'Note & more'], 2 => ['answer' => 1]]);
+    private function copy_course(?callable $edit = null): int {
+        global $CFG, $USER;
         $this->setAdminUser();
         $CFG->backup_file_logger_level = backup::LOG_NONE;
         $backup = new backup_controller(
@@ -70,6 +66,11 @@ final class backup_test extends case_testcase {
         $id = $backup->get_backupid();
         $backup->execute_plan();
         $backup->destroy();
+        if ($edit) {
+            foreach (glob("$CFG->tempdir/backup/$id/activities/quiz_*/quiz.xml") as $file) {
+                file_put_contents($file, $edit(file_get_contents($file)));
+            }
+        }
         $courseid = \restore_dbops::create_new_course('Copy', 'COPY', $this->course->category);
         $restore = new restore_controller(
             $id,
@@ -82,6 +83,22 @@ final class backup_test extends case_testcase {
         $this->assertTrue($restore->execute_precheck());
         $restore->execute_plan();
         $restore->destroy();
+        return (int) $courseid;
+    }
+
+    /**
+     * A course with attempts comes back complete, with rules on the new questions.
+     */
+    public function test_course(): void {
+        global $DB;
+        $this->make_quiz(['caseenabled' => 1, 'casesplit' => 40, 'casetelemetry' => 1, 'caseevidence' => 1, 'casewatermark' => 0]);
+        $this->rule(4, 90, true, true);
+        evidence::save($this->quiz->id, 2, 1, [['t' => 'chart', 'p' => 0, 's' => 1, 'e' => 9]]);
+        $attempt = $this->attempt();
+        local\guard::enter($attempt, 1, 5000);
+        $times = json_encode(['tabs' => ['chart' => 40], 'active' => ['2' => 12], 'first' => ['2' => 9]]);
+        $this->finish($attempt, [1 => ['seen' => 1, 'dwell' => $times, 'scratchpad' => 'Note & more'], 2 => ['answer' => 1]]);
+        $courseid = $this->copy_course();
 
         $copy = $DB->get_record('quiz', ['course' => $courseid], '*', MUST_EXIST);
         $quiz = quiz_settings::create($copy->id)->get_quiz();
@@ -116,5 +133,76 @@ final class backup_test extends case_testcase {
         $this->assertEquals(60, page_rules::of_quiz($cm->instance)[1]->timelimit);
         $this->assertFalse($DB->record_exists('quiz_attempts', ['quiz' => $cm->instance]));
         $this->assertNotNull(\quizaccess_case::make(quiz_settings::create($cm->instance), time(), false));
+    }
+
+    /**
+     * A second row for the same page in an edited backup does not stop the restore. The first one counts.
+     */
+    public function test_edited_backup(): void {
+        global $DB;
+        $this->make_quiz();
+        $this->rule(1, 90);
+        evidence::save($this->quiz->id, 2, 1, [['t' => 'chart', 'p' => 0, 's' => 1, 'e' => 9]]);
+        $attempt = $this->attempt();
+        local\guard::enter($attempt, 0, 5000);
+        $courseid = $this->copy_course(static function (string $xml): string {
+            foreach (['pagerules', 'evidence', 'progress'] as $table) {
+                $pattern = "~<quizaccess_case_$table\\b.*?</quizaccess_case_$table>~s";
+                $xml = preg_replace_callback($pattern, static fn(array $match): string => $match[0] . str_replace(
+                    ['<timelimit>90<', '<timestarted>5000<'],
+                    ['<timelimit>5<', '<timestarted>9999<'],
+                    $match[0]
+                ), $xml, -1, $count);
+                self::assertSame(1, $count, $table);
+            }
+            return $xml;
+        });
+        $copy = $DB->get_field('quiz', 'id', ['course' => $courseid], MUST_EXIST);
+        $this->assertEquals(90, page_rules::of_quiz($copy)[1]->timelimit);
+        $this->assertSame(1, $DB->count_records('quizaccess_case_evidence', ['quizid' => $copy]));
+        $new = $DB->get_field('quiz_attempts', 'id', ['quiz' => $copy], MUST_EXIST);
+        $this->assertEquals(5000, $DB->get_field('quizaccess_case_progress', 'timestarted', ['attemptid' => $new]));
+    }
+
+    /**
+     * Pictures go along when a quiz is duplicated, and learners can load them in the copy.
+     */
+    public function test_duplicate_with_files(): void {
+        global $DB, $USER;
+        $this->make_quiz();
+        $draft = file_get_unused_draft_itemid();
+        get_file_storage()->create_file_from_string([
+            'contextid' => \context_user::instance($USER->id)->id,
+            'component' => 'user',
+            'filearea' => 'draft',
+            'itemid' => $draft,
+            'filepath' => '/',
+            'filename' => 'ECG day 1 & 2.svg',
+        ], '<svg xmlns="http://www.w3.org/2000/svg"/>');
+        $generator = $this->getDataGenerator()->get_plugin_generator('core_question');
+        $category = $DB->get_field('question_categories', 'MAX(id)', [
+            'contextid' => \context_module::instance($this->quiz->cmid)->id,
+        ]);
+        $tab = ['tabkey' => 'ecg1', 'title' => 'ECG', 'contenttype' => 'media', 'files' => ['ECG day 1 & 2.svg']];
+        $question = $generator->create_question('exhibit', 'plain', [
+            'category' => $category,
+            'files' => $draft,
+            'tabsdata' => json_encode([$tab]),
+        ]);
+        quiz_add_quiz_question($question->id, $this->quiz, 1, 0);
+        $cm = get_fast_modinfo($this->course)->get_cm($this->quiz->cmid);
+        $actions = new \core_courseformat\local\cmactions(get_course($this->course->id));
+        $cm = method_exists($actions, 'duplicate') ? $actions->duplicate($cm->id) : duplicate_module($this->course, $cm);
+        $this->setUser($this->student);
+        $attempt = $this->getDataGenerator()->get_plugin_generator('mod_quiz')->create_attempt($cm->instance, $this->student->id);
+        $attempt = \mod_quiz\quiz_attempt::create($attempt->id);
+        $slots = array_filter($attempt->get_slots(), static fn($slot): bool => $attempt->get_question_name($slot) === 'Lease');
+        $slot = (int) reset($slots);
+        $copy = $attempt->get_question_attempt($slot)->get_question();
+        $this->assertSame('ecg1', array_key_first($copy->tabs));
+        $files = get_file_storage()->get_area_files($copy->contextid, 'qtype_exhibit', 'files', $copy->id, 'id', false);
+        $this->assertCount(1, $files);
+        $args = [$copy->id, reset($files)->get_filename()];
+        $this->assertTrue($attempt->check_file_access($slot, false, $copy->contextid, 'qtype_exhibit', 'files', $args, false));
     }
 }

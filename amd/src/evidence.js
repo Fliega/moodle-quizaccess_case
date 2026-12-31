@@ -23,11 +23,11 @@
  */
 
 import {call} from 'core/ajax';
-import {exception} from 'core/notification';
 import Pending from 'core/pending';
 import {publish} from 'core/pubsub';
 import {getStrings} from 'core/str';
 import {add as toast} from 'core/toast';
+import {prepare, tell} from 'quizaccess_case/failure';
 import {selected} from 'qtype_exhibit/highlighter';
 
 /**
@@ -37,8 +37,10 @@ import {selected} from 'qtype_exhibit/highlighter';
  * @param {Object} workspace
  */
 export const start = async(config, workspace) => {
-    const keys = ['showevidence', 'setevidence', 'removeevidence', 'selectevidence', 'evidencesaved', 'evidenceremoved'];
+    const keys = ['showevidence', 'setevidence', 'removeevidence', 'selectevidence', 'evidencesaved', 'evidenceremoved',
+        'evidencefull'];
     const list = await getStrings(keys.map((key) => ({key, component: 'quizaccess_case'})));
+    prepare();
     const texts = Object.fromEntries(keys.map((key, index) => [key, list[index]]));
     config.evidence.items.forEach((item) => {
         const question = document.getElementById(`question-${config.usage}-${item.slot}`);
@@ -59,19 +61,26 @@ export const start = async(config, workspace) => {
             box.append(element);
             return element;
         };
+        let busy = false;
         const save = async(exhibit, ranges) => {
+            if (busy) {
+                return;
+            }
+            // A second click would add the same passage again.
+            busy = true;
             const pending = new Pending('quizaccess_case/evidence');
             try {
                 await call([{
                     methodname: 'quizaccess_case_save_evidence',
                     args: {cmid: config.cmid, slot: item.slot, exhibit, ranges: JSON.stringify(ranges)},
-                }])[0];
+                }], true, true, false, 20000)[0];
                 Object.assign(item, {exhibit, ranges});
                 refresh();
                 toast(ranges.length ? texts.evidencesaved : texts.evidenceremoved);
             } catch (error) {
-                exception(error);
+                await tell(error);
             }
+            busy = false;
             pending.resolve();
         };
         const show = button(texts.showevidence, 'fa-magnifying-glass', () => {
@@ -88,7 +97,12 @@ export const start = async(config, workspace) => {
                     toast(texts.selectevidence, {type: 'warning'});
                     return;
                 }
-                save(slot, [...(item.exhibit === slot ? item.ranges : []), ...passages]);
+                const ranges = [...(item.exhibit === slot ? item.ranges : []), ...passages];
+                if (ranges.length > config.evidence.max) {
+                    toast(texts.evidencefull, {type: 'warning'});
+                    return;
+                }
+                save(slot, ranges);
             });
             // A press on the button must not take the selection away.
             choose.addEventListener('mousedown', (event) => event.preventDefault());

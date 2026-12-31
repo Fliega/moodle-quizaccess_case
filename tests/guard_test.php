@@ -268,4 +268,59 @@ final class guard_test extends case_testcase {
         $row = progress::of_attempt($id)[1];
         $this->assertEquals([100, 150, 0], [$row->timeshown, $row->timestarted, $row->timeclosed]);
     }
+
+    /**
+     * A page that is closed for the learner is not closed for the teacher who looks at the running attempt.
+     */
+    public function test_teacher_reads_a_closed_page(): void {
+        $this->make_quiz();
+        $this->rule(1, 60);
+        $attempt = $this->attempt();
+        guard::enter($attempt, 0, time() - 100);
+        progress::note((int) $attempt->get_attemptid(), 1, 'timeshown', time() - 100);
+        $this->assertFalse(\qtype_exhibit\local\reveal::readable($attempt->get_question_attempt(1)));
+        $this->setUser($this->getDataGenerator()->create_and_enrol($this->course, 'teacher'));
+        $this->assertTrue(\qtype_exhibit\local\reveal::readable($this->reload($attempt)->get_question_attempt(1)));
+    }
+
+    /**
+     * The waiting time of a late tab runs from the first look at the exhibit, not from the start of the attempt.
+     */
+    public function test_waiting_time_starts_with_the_exhibit(): void {
+        $this->make_quiz();
+        $clock = $this->mock_clock_with_frozen(time());
+        $attempt = $this->attempt();
+        $usage = (int) $attempt->get_uniqueid();
+        $clock->bump(600);
+        $this->assertSame(60, \qtype_exhibit\external\open_tab::execute($usage, 1, 'labs')['wait']);
+        progress::note((int) $attempt->get_attemptid(), 1, 'timeshown', $clock->time());
+        $clock->bump(45);
+        $this->assertSame(15, \qtype_exhibit\external\open_tab::execute($usage, 1, 'labs')['wait']);
+        $clock->bump(15);
+        $this->assertTrue(\qtype_exhibit\external\open_tab::execute($usage, 1, 'labs')['open']);
+    }
+
+    /**
+     * On a page with a limit nothing is handed out before the page was opened, nor after its end.
+     */
+    public function test_tab_of_a_closed_page(): void {
+        $this->make_quiz();
+        $this->rule(1, 60);
+        $clock = $this->mock_clock_with_frozen(time());
+        $attempt = $this->attempt();
+        $usage = (int) $attempt->get_uniqueid();
+        $code = static function () use ($usage): string {
+            try {
+                return \qtype_exhibit\external\open_tab::execute($usage, 1, 'chart')['open'] ? 'open' : 'closed';
+            } catch (\moodle_exception $exception) {
+                return $exception->errorcode;
+            }
+        };
+        $this->assertSame('error_noattempt', $code());
+        guard::enter($attempt, 0, $clock->time());
+        progress::note((int) $attempt->get_attemptid(), 1, 'timeshown', $clock->time());
+        $this->assertSame('open', $code());
+        $clock->bump(60);
+        $this->assertSame('error_noattempt', $code());
+    }
 }

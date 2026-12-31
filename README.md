@@ -59,20 +59,21 @@ import, and formulas arrive as plain text.
 ## Quality
 
 <details>
-<summary>56 unit tests, and 50 learners changing the page at the same moment. Not tried in Safe Exam Browser.</summary>
+<summary>74 unit tests, and 50 learners changing the page at the same moment. Not tried in Safe Exam Browser.</summary>
 
 <br>
 
-| What | How much (version 1.0.1) |
+| What | How much (version 1.0.2; the rows marked * were measured with 1.0.1) |
 |---|---|
-| Unit tests | 56 tests with 197 checks: Moodle 4.5, 5.0 and 5.3 with PostgreSQL, 4.5 with MariaDB, 5.3 with MySQL 8.4 |
-| Browser tests | 12 scenarios with 185 steps, on 4.5 in Chrome and on 5.3 in Firefox, with accessibility checks |
+| Unit tests | 74 tests with 259 checks: Moodle 4.5 and 5.3, each with PostgreSQL and MariaDB |
+| Browser tests | 14 scenarios with 227 steps in Chrome, on 4.5 and 5.3, with accessibility checks |
+| JavaScript tests | 49 tests, also with a server that refuses, hangs or has ended the login |
 | Page rules | answers sent to closed pages, changed requests, two windows, web services, reading ahead |
-| Trial course | 60 learners, 55 finished attempts, 17 questions of all standard types, on 4.5 and 5.3; saved and restored on 5.3 |
-| Load | 50 learners at once on a busy laptop: a page change took 1.0 to 1.2 seconds (median), all answers were stored |
-| Outages | server refusing, silent or answering 503 as the time of a page ends: the page waits, then goes on by itself |
+| Trial course * | 60 learners, 55 finished attempts, 17 questions of all standard types, on 4.5 and 5.3; saved and restored on 5.3 |
+| Load * | 50 learners at once on a busy laptop: a page change took 1.0 to 1.2 seconds (median), all answers were stored |
+| Outages * | server refusing, silent or answering 503 as the time of a page ends: the page waits, then goes on by itself |
 
-Not tested: Safe Exam Browser, real phones and tablets, a screen reader used by a person, and Safari itself; its engine WebKit
+Not tested: this version in Firefox (1.0.1 was), Safe Exam Browser, real phones and tablets, a screen reader used by a person, and Safari itself; its engine WebKit
 was tried with the main cases. The [test plan](docs/TEST_PLAN.md) lets you repeat the cases on your own site.
 
 </details>

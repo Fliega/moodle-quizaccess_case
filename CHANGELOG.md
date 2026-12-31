@@ -2,6 +2,20 @@
 
 All changes that matter for users and developers. The format follows [Keep a Changelog](https://keepachangelog.com/).
 
+## 1.0.2
+
+### Fixed
+
+- Reading report: teachers in groups that do not take part in activities saw the attempts of their members
+- Reading report: titles of tabs such as "Na<135" were cut at the sign
+- Evidence could be linked to an exhibit or a random question, where no learner could ever see it
+- Evidence: two quick clicks stored a passage twice, and too many passages were refused with a technical message
+- Case pages: a time out of range was saved differently from what the page showed
+- Case pages and evidence: without a connection, the message was empty. It now says that nothing was saved, also
+  when the server does not answer within 20 seconds
+- Data requests: the latest autosaved notes and marks were missing, and so were teachers who had linked evidence without an attempt
+- Restoring an edited backup with a doubled row stopped with a database error
+
 ## 1.0.1
 
 ### Changed
