@@ -66,12 +66,12 @@ whether a page is open. A changed clock or a second window does not help.
 | Moodle | 4.5 LTS to 5.3 LTS |
 | PHP | 8.1 or later, as required by the Moodle release |
 | Databases | PostgreSQL, MariaDB and MySQL 8.4 (tested) |
-| Release | 1.0.0 (stable) |
+| Release | 1.0.1 (stable) |
 | Dependencies | [`qtype_exhibit`](https://github.com/Fliega/moodle-qtype_exhibit) 1.0.0 |
 
 ## Quality
 
-| What | How much (version 1.0.0) |
+| What | How much (version 1.0.1) |
 | --- | --- |
 | Unit tests | 56 tests with 197 checks, on Moodle 4.5, 5.0 and 5.3 with PostgreSQL, on 4.5 with MariaDB and on 5.3 with MySQL 8.4 |
 | Browser tests | 10 scenarios with 153 steps, on Moodle 4.5 in Chrome and on 5.3 in Firefox |

@@ -2,6 +2,12 @@
 
 All changes that matter for users and developers. The format follows [Keep a Changelog](https://keepachangelog.com/).
 
+## 1.0.1
+
+### Changed
+
+- All templates name the copyright holder and the licence. Nothing changes for users
+
 ## 1.0.0
 
 First release, for Moodle 4.5 to 5.3.
