@@ -86,3 +86,13 @@ Feature: Exhibit and questions side by side
     Given I am on the "Case exam" "quiz activity" page logged in as student1
     When I press "Attempt quiz"
     Then the ".qacase" "css_element" should meet accessibility standards
+
+  @javascript
+  Scenario: A teacher reads the exhibit in the review, not its response history
+    Given user "student1" has attempted "Case exam" with responses:
+      | slot | response |
+      | 2    | True     |
+    And I am on the "Case exam > student1 > Attempt 1" "mod_quiz > Attempt review" page logged in as teacher1
+    Then I should see "years old"
+    And ".qacase-pane-left .history" "css_element" should not be visible
+    And ".qacase-pane-left .comment" "css_element" should not be visible

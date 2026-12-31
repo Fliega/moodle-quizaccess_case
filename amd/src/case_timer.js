@@ -41,16 +41,46 @@ const format = (seconds) => {
 };
 
 /**
+ * Whether Moodle answers. Any answer in the right form will do, also "you are not logged in": then the quiz itself reacts.
+ *
+ * @returns {Promise<Boolean>}
+ */
+const reachable = async() => {
+    const stop = new AbortController();
+    const limit = setTimeout(() => stop.abort(), 8000);
+    try {
+        const response = await fetch(`${M.cfg.wwwroot}/lib/ajax/service.php?sesskey=${M.cfg.sesskey}&nosessionupdate=1`, {
+            method: 'POST',
+            body: JSON.stringify([{index: 0, methodname: 'core_session_time_remaining', args: {}}]),
+            signal: stop.signal,
+        });
+        return response.ok && Array.isArray(await response.json());
+    } catch (error) {
+        return false;
+    } finally {
+        clearTimeout(limit);
+    }
+};
+
+/**
  * Leaves the page with the button of the quiz, the same way as a click. Offline rules see a normal page change.
  *
+ * Without a connection the browser would replace the page and its answers by an error message, so it waits for the server.
+ *
  * @param {HTMLFormElement} form
+ * @param {Function} waiting Called when the server does not answer
  */
-const leave = (form) => {
+const leave = async(form, waiting) => {
     const button = form.querySelector('[name="next"]');
-    if (button) {
-        button.disabled = false;
-        button.click();
+    if (!button) {
+        return;
     }
+    while (!await reachable()) {
+        waiting();
+        await new Promise((resolve) => setTimeout(resolve, 3000));
+    }
+    button.disabled = false;
+    button.click();
 };
 
 /**
@@ -80,7 +110,7 @@ export const start = ({bar, form, pane, left, texts}) => {
     const time = document.createElement('strong');
     box.append(icon, label, ' ', time);
     const status = document.createElement('div');
-    status.className = 'visually-hidden';
+    status.className = 'qacase-sr';
     status.setAttribute('role', 'status');
     bar.append(box, status);
     let last = Infinity;
@@ -99,8 +129,11 @@ export const start = ({bar, form, pane, left, texts}) => {
             label.textContent = texts.timeover;
             time.textContent = '';
             status.textContent = texts.timeover;
-            leave(form);
             pane.inert = true;
+            leave(form, () => {
+                label.textContent = texts.noconnection;
+                status.textContent = texts.noconnection;
+            });
         }
     };
     clock = setInterval(tick, 250);

@@ -55,6 +55,7 @@
 
 .qacase-choice {
     display: flex;
+    flex-wrap: wrap;
     gap: 0.25rem;
     max-width: 100%;
     overflow-x: auto;
@@ -312,6 +313,12 @@
     padding-inline: 0;
 }
 
+/* An exhibit has no mark. Its history would cover the text, and the notes are shown in the exhibit itself. */
+.qacase-pane-left .que.exhibit .comment,
+.qacase-pane-left .que.exhibit .history {
+    display: none;
+}
+
 /* Reading report. */
 .qacase-report section {
     margin-top: 1.5rem;
@@ -365,4 +372,17 @@
     .qacase-panes {
         display: none;
     }
+}
+
+/* Text for screen readers. Moodle 4.5 does not have the class of later versions. */
+.qacase-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    clip-path: inset(50%);
+    white-space: nowrap;
 }

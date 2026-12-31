@@ -75,6 +75,7 @@ $string['lock'] = 'This page closes when you leave it.';
 $string['lockonleave'] = 'Close the page when the learner leaves it';
 $string['markedby'] = 'Marked by {$a}% of the readers';
 $string['noattempts'] = 'Nobody has finished this quiz yet.';
+$string['noconnection'] = 'No connection. Your answers are still on this page. Do not close or reload it: it goes on as soon as the server answers.';
 $string['noexhibits'] = 'This quiz has no exhibit.';
 $string['nolimit'] = 'No limit';
 $string['noquestions'] = 'This quiz has no questions yet.';

@@ -313,7 +313,8 @@ export const init = async() => {
     }
     data.dataset.ready = '1';
     const config = JSON.parse(data.dataset.config);
-    const keys = ['exhibit', 'exhibits', 'questions', 'panes', 'splitter', 'lock', 'timeleft', 'timewarning', 'timeover'];
+    const keys = ['exhibit', 'exhibits', 'questions', 'panes', 'splitter', 'lock', 'timeleft', 'timewarning', 'timeover',
+        'noconnection'];
     const list = await getStrings(keys.map((key) => ({key, component: 'quizaccess_case'})));
     const texts = Object.fromEntries(keys.map((key, index) => [key, list[index]]));
     const workspace = new Workspace(config, data, texts);
