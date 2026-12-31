@@ -83,6 +83,30 @@ Feature: Time limits and locks for pages of a case
     Then the field "minutes" matches value "3"
     And the field "lock" matches value "1"
 
+  @javascript
+  Scenario: The rule of one page is used for all pages
+    Given I am on the "Case exam" "quiz activity" page logged in as teacher1
+    When I follow "Case pages"
+    And I set the field "minutes" in the ".qacase-card:nth-of-type(1)" "css_element" to "4"
+    And I press the tab key
+    And I click on "Use time limit and lock for all pages" "button" in the ".qacase-card:nth-of-type(1)" "css_element"
+    And I reload the page
+    Then the field with xpath "//*[@data-page='1']//input[@name='minutes']" matches value "4"
+    And the field with xpath "//*[@data-page='2']//input[@name='minutes']" matches value "4"
+
+  @javascript
+  Scenario: A rule that is refused during an exam does not stay on the page
+    Given I am on the "Case exam" "quiz activity" page logged in as student1
+    And I click on "Attempt quiz" "button" in the "region-main" "region"
+    And I should see "Restrict fluids?"
+    When I am on the "Case exam" "quiz activity" page logged in as teacher1
+    And I follow "Case pages"
+    And I set the field "minutes" in the ".qacase-card:nth-of-type(1)" "css_element" to "3"
+    And I press the tab key
+    Then I should see "Learners are working on this quiz"
+    And I should not see "error_running"
+    And the field "minutes" matches value ""
+
   @javascript @accessibility
   Scenario: Everybody can set the rules
     Given I am on the "Case exam" "quiz activity" page logged in as teacher1

@@ -78,9 +78,10 @@ export const start = async(config, workspace) => {
             workspace.reveal(item.exhibit);
             publish('quizaccess_case:show_evidence', {slot: item.exhibit, usage: config.usage, ranges: item.ranges});
         });
+        let choose = null;
         let remove = null;
         if (config.evidence.edit) {
-            const choose = button(texts.setevidence, 'fa-highlighter', () => {
+            choose = button(texts.setevidence, 'fa-highlighter', () => {
                 const {slot, node} = workspace.current;
                 const passages = selected(node);
                 if (!passages.length) {
@@ -96,7 +97,12 @@ export const start = async(config, workspace) => {
         const refresh = () => {
             show.hidden = !item.ranges.length;
             if (remove) {
+                const focused = document.activeElement === remove;
                 remove.hidden = !item.ranges.length;
+                if (focused && remove.hidden) {
+                    // A hidden button would lose the focus.
+                    choose.focus();
+                }
             }
         };
         refresh();

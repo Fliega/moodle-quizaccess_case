@@ -23,7 +23,7 @@
  */
 
 import {call} from 'core/ajax';
-import {exception} from 'core/notification';
+import {alert, exception} from 'core/notification';
 import Pending from 'core/pending';
 import {getString} from 'core/str';
 import {add as toast} from 'core/toast';
@@ -41,6 +41,21 @@ const read = (card) => ({
 });
 
 /**
+ * Shows values in a card.
+ *
+ * @param {HTMLElement} card
+ * @param {Object} values
+ */
+const show = (card, values) => {
+    card.querySelector('[name="minutes"]').value = values.minutes || '';
+    card.querySelector('[name="lock"]').checked = values.lock;
+    const keep = card.querySelector('[name="keep"]');
+    if (keep) {
+        keep.checked = values.keep;
+    }
+};
+
+/**
  * Starts the page.
  *
  * @param {String} id
@@ -48,9 +63,12 @@ const read = (card) => ({
  */
 export const init = (id, cmid) => {
     const root = document.getElementById(id);
+    // What the server has. A refused change must not stay on the page, else it looks as if it counted.
+    const stored = new Map([...root.querySelectorAll('[data-page]')].map((card) => [card, read(card)]));
     const send = async(cards) => {
-        const saved = await Promise.allSettled(call(cards.map((card) => {
-            const {minutes, lock, keep} = read(card);
+        const sent = cards.map(read);
+        const saved = await Promise.allSettled(call(cards.map((card, index) => {
+            const {minutes, lock, keep} = sent[index];
             return {
                 methodname: 'quizaccess_case_save_page',
                 args: {
@@ -62,14 +80,22 @@ export const init = (id, cmid) => {
                 },
             };
         })).map((request) => Promise.resolve(request)));
+        cards.forEach((card, index) => {
+            if (saved[index].status === 'fulfilled') {
+                stored.set(card, sent[index]);
+            } else {
+                show(card, stored.get(card));
+            }
+            const {minutes, lock, keep} = stored.get(card);
+            card.classList.toggle('qacase-card-ruled', Boolean(minutes) || lock || keep);
+        });
         const failed = saved.find((result) => result.status === 'rejected');
-        if (failed) {
+        if (failed?.reason?.errorcode === 'error_running') {
+            // An expected answer, not a fault of the page: the message is enough.
+            await alert(await getString('error', 'core'), failed.reason.message);
+        } else if (failed) {
             exception(failed.reason);
         } else {
-            cards.forEach((card) => {
-                const {minutes, lock, keep} = read(card);
-                card.classList.toggle('qacase-card-ruled', Boolean(minutes) || lock || keep);
-            });
             toast(await getString('changessaved'));
         }
     };

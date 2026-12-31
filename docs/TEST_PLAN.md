@@ -72,9 +72,9 @@ still needs these annotations. Style checks run with `moodle-plugin-ci`, as in `
 - [ ] TP-24 Extra time: quiz limit 60 minutes, override 90 minutes for one learner. A page of 10 minutes has 15 for this learner.
       *Automatic: guard_test*
 - [ ] TP-25 Finish the attempt from the summary while pages are closed: all saved answers count.
-- [ ] TP-26 With a learner in the quiz, make a limit shorter or add a lock: refused with a reason. Make it longer: possible.
-      *Automatic: guard_test*
-- [ ] TP-27 *Use time limit and lock for all pages*, then change one page.
+- [ ] TP-26 With a learner in the quiz, make a limit shorter or add a lock: refused with a reason, and the page shows the stored value again. Make it longer: possible.
+      *Automatic: guard_test, pages.feature*
+- [ ] TP-27 *Use time limit and lock for all pages*, then change one page. *Automatic: pages.feature*
 - [ ] TP-28 Sequential quiz: going back is refused by the quiz, going on works.
 - [ ] TP-29 Join two pages with rules. The stricter values count.
 
@@ -136,6 +136,8 @@ Use the developer tools of the browser or a script.
 - [ ] TP-111 The same in dark mode (Moodle 5.3) and in Arabic or Hebrew.
 - [ ] TP-112 Each question type of "Case exam" on page 3 next to the exhibit: drag words, drag markers, order the items, write in the
       editor. The values are there after a page change.
+- [ ] TP-113 Mark the last word of a line that ends at the edge of the exhibit, and use every button of the small menu. Then open
+      the calculator, drag it over the questions and use it. Neither may be covered. Repeat in Firefox and Safari.
 
 ## Real test
 
