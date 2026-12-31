@@ -1,67 +1,68 @@
-# Listing for the Moodle plugins directory
+# Listing for the Moodle Marketplace
 
 ## Name
 
-Case Study Workspace
+Case Study Workspace: split screen for the quiz
 
 ## Short summary
 
-Split screen for the Moodle quiz: case material on the left, questions on the right. With time limits and locks for single pages, extra time, evidence in the review, a reading report and QTI import.
+Split screen for the Moodle quiz: case material on the left, questions on the right. With time limits and locks for single pages, extra time, evidence in the review, a reading report and QTI import. Requires qtype_exhibit. Moodle 4.5 to 5.3.
 
 ## Description
 
-Case Study Workspace is a quiz access rule that shows the material of a case next to its questions. Learners no longer scroll between a long text and the answers. It works with the normal Moodle quiz: attempts, autosave, grading and reports stay as they are.
+Scroll up to clause 7. Scroll down to question 5. What did clause 7 say again? In an exam with a long text, students spend a good part of their time on the way between text and answers.
 
-The material comes from the question type Exhibit, which has to be installed first.
+Case Study Workspace puts both next to each other: the material on the left, the questions on the right, so the clause stays in view while they write. It is a rule for the normal Moodle quiz, so teachers who already use quizzes for case studies keep their questions, grades and reports. On a phone, students switch between the two sides.
 
-### During the attempt
+**First you need Exhibit**
 
-- Exhibit on the left, questions on the right, with a line that learners can move by mouse, touch or keyboard
-- The exhibit can stay for the following pages, for cases with one question on each screen
-- On phones, exhibit and questions take turns
-- Links in a question lead to a tab or a table row of the exhibit
+The material on the left comes from the question type qtype_exhibit. It holds texts, tables, PDF files, pictures and film in tabs. This plugin does not work without it. Install qtype_exhibit first, then this one. The other way round, Exhibit can be used alone, but then the text is above the questions again.
 
-### Exams with several stages
+**An exam in contract law, page by page**
 
-- Time limit for a single page, with its own countdown. When it is over, the answers are saved and the next page opens
-- Pages that close when the learner goes on
-- Extra time from quiz overrides also counts for pages
-- The server checks all of this. Answers for a closed page are refused
+Page 1 has the contract and six questions, and 40 minutes. Page 2 has a letter from the other side and three questions, and 20 minutes. Students may not return to page 1, because the letter gives something away.
 
-### After the attempt
+Open the quiz and choose Case pages. Enter 40 and 20 minutes, and tick for page 1 that it closes when the student leaves it. That is all. Each page has its own countdown. When it ends, the answers are saved and the next page opens.
 
-- Link a passage of the exhibit to a question. In the review, learners see where the answer was
-- Reading report: time for each tab and question, compared between the highest and the lowest quarter, and the passages that were marked most
-- A list of attempts with many right answers in very little time, as a hint for teachers
+A student with extra time has 90 minutes for the quiz instead of 60. This student gets 60 and 30 minutes for the two pages, without any further step from you. It only works if the quiz has a time limit of its own.
 
-### Moving from another system
+**Can somebody cheat the clock?**
 
-Import QTI 2.1, 2.2 and 3.0 packages. Passages become exhibits; choice, gap and essay items become questions next to them.
+The server decides what is open. A changed clock or a second window does not help. Answers that arrive up to 30 seconds late still count, because connections can be slow; you can change this number.
 
-### Suite
+**When the server is slow or gone**
 
-- Exhibit (qtype_exhibit): the material in tabs, with highlighter, notes, tools and watermark. Mandatory. https://github.com/Fliega/moodle-qtype_exhibit
-- Case Study Workspace (quizaccess_case): this plugin.
+If the connection breaks just as the time of a page is over, the page waits and goes on by itself later. I have tried this, and also 50 students changing the page at the same moment on one busy laptop. It took a little more than a second.
 
-### Quick start
+**Going through the answers afterwards**
 
-1. Install Exhibit, then this plugin.
-2. Put an exhibit and its questions on one page of a quiz. The two panes appear by themselves.
-3. For time limits and locks, open the quiz and choose Case pages.
+Open the review, select the sentence in the contract that settles question 5, and link it to the question. Students then see where the answer was. A report shows how long each tab was read, and compares the best quarter with the weakest. It also lists attempts with many right answers and hardly any reading. There may be a good reason, so ask before you judge. The times come from the browser and are no proof.
 
-### Permissions
+**Set your rules before the first student starts**
 
-Teachers who manage the quiz set the rules for pages. The reading report has its own capability. With separate groups, teachers see the learners of their groups.
+During the exam you can give more time, but not less. Turn off shuffling, or an exhibit may end up on another page than its questions. A quiz with page limits cannot be taken in the Moodle app. I have not tried Safe Exam Browser yet, nor real phones or Safari itself, so do a rehearsal with your own devices.
 
-### Privacy and GDPR
+**Bringing cases from elsewhere**
 
-The plugin stores when pages were opened and closed, and how long learners read each tab and worked on each question. Learners are told about it before they start, and it can be switched off for the site or for a quiz. These times never change a grade. The Moodle Privacy API is implemented with export and deletion.
+QTI packages (2.1, 2.2 and 3.0) can be imported. Texts become exhibits, and choice, gap and essay items become questions. Anything else is left out and named.
 
-### Limits
+**Where to find the settings**
 
-- Quizzes with time limits or locks for pages can only be taken in a web browser, not in the Moodle App.
-- No plugin can prevent a photo of the screen. Combine it with supervision or Safe Exam Browser for exams that matter.
-- QTI items of other kinds are not imported. They are named after the import.
+Site administration > Plugins > Activity modules > Quiz > Case Study & Exhibit Suite. For a single quiz, look for "Case studies and exhibits" in its settings.
+
+**Reading times are personal data**
+
+The plugin stores when a student opened each page, and how long tabs were read and questions worked on. Students are told so before they begin. You can switch the measuring off for a quiz or the site. The times never change a grade. Moodle can export and delete them for each person, and they are not sent anywhere.
+
+## Pictures
+
+The first picture is the header drawing of the README as a still PNG. The others are screenshots of a running Moodle, in this order:
+
+1. Case Study Workspace, a rule for the Moodle quiz. Laboratory values stand on the left, the question on the right. Below, page 1 is closed and a late answer was refused, page 2 has 4:20 left, page 3 is not open yet.
+2. A case exam in Moodle: the patient chart stays on the left, with highlighter, calculator and notes, and the questions are on the right.
+3. The pages of the quiz: which exhibit belongs to which questions, a time limit for each page, and whether a page closes for good.
+4. The review after the exam: the laboratory values beside the question, with the right answer and the explanation.
+5. The reading report: how long learners looked at each tab of the case and worked on each question.
 
 ## Tags
 
