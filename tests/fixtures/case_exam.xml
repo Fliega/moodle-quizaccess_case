@@ -83,7 +83,7 @@ Serum osmolality | 251 [L] | mOsm/kg | 275-295
       <text><![CDATA[<p>What is the most likely cause of the confusion? <a href="#exhibit-3-sodium">See the sodium value</a>.</p>]]></text>
     </questiontext>
     <generalfeedback format="html">
-      <text>The oddest number is One.</text>
+      <text>The new diuretic and the large amount of water have lowered the sodium.</text>
     </generalfeedback>
     <defaultgrade>1</defaultgrade>
     <penalty>0.3333333</penalty>
@@ -104,27 +104,27 @@ Serum osmolality | 251 [L] | mOsm/kg | 275-295
     </incorrectfeedback>
     <shownumcorrect/>
     <answer fraction="100" format="plain_text">
-      <text>One</text>
+      <text>Low sodium caused by the new diuretic</text>
       <feedback format="html">
-        <text>One is the oddest.</text>
+        <text>Right: sodium is far too low.</text>
       </feedback>
     </answer>
     <answer fraction="0" format="plain_text">
-      <text>Two</text>
+      <text>Stroke</text>
       <feedback format="html">
-        <text>Two is even.</text>
+        <text>The laboratory values do not fit.</text>
       </feedback>
     </answer>
     <answer fraction="0" format="plain_text">
-      <text>Three</text>
+      <text>Urinary tract infection</text>
       <feedback format="html">
-        <text>Three is odd.</text>
+        <text>The laboratory values do not fit.</text>
       </feedback>
     </answer>
     <answer fraction="0" format="plain_text">
-      <text>Four</text>
+      <text>Low blood sugar</text>
       <feedback format="html">
-        <text>Four is even.</text>
+        <text>The laboratory values do not fit.</text>
       </feedback>
     </answer>
     <hint format="html">
