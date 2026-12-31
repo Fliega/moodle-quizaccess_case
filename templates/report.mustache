@@ -24,6 +24,7 @@
         "count": 40,
         "quarters": true,
         "few": false,
+        "cansee": true,
         "tabs": [{"name": "Patient chart", "median": "2:10", "top": "2:40", "bottom": "1:05", "width": 100, "readers": 40, "unread": 0}],
         "questions": [{"number": "1", "name": "Cause", "median": "0:50", "top": "0:40", "bottom": "1:10", "first": "1:30"}],
         "unusual": [{"name": "Ann Lee", "url": "https://example.com/review", "reading": "0:04", "usual": "3:10", "quick": 2, "unread": true}],
@@ -93,6 +94,7 @@
         </div>
     </section>
     {{^few}}
+    {{#cansee}}
     <section>
         <h3>{{#str}}report_unusual, quizaccess_case{{/str}}</h3>
         <p>{{#str}}report_unusual_intro, quizaccess_case{{/str}}</p>
@@ -124,6 +126,7 @@
         </div>
         {{/unusual.0}}
     </section>
+    {{/cansee}}
     {{/few}}
     <section>
         <h3>{{#str}}report_heatmap, quizaccess_case{{/str}}</h3>

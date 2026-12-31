@@ -38,7 +38,7 @@ if ($ADMIN->fulltree) {
         'quizaccess_case/grace',
         new lang_string('grace', 'quizaccess_case'),
         new lang_string('grace_desc', 'quizaccess_case'),
-        10,
+        30,
         '/^(\d|[1-9]\d|1[01]\d|120)$/',
         5
     ));

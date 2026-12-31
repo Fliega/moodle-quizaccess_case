@@ -20,9 +20,12 @@ use context_module;
 use mod_quiz\quiz_settings;
 use quizaccess_case;
 use quizaccess_case\external\save_page;
+use quizaccess_case\local\guard;
 use quizaccess_case\local\page_rules;
 use quizaccess_case\local\page_values;
+use quizaccess_case\local\progress;
 use quizaccess_case\local\settings_store;
+use quizaccess_case\local\workspace;
 use quizaccess_case\output\pages;
 
 defined('MOODLE_INTERNAL') || die();
@@ -47,6 +50,14 @@ require_once($CFG->dirroot . '/mod/quiz/accessrule/case/rule.php');
  * @covers \quizaccess_case\hook_callbacks
  */
 final class rule_test extends case_testcase {
+    /**
+     * Ends what a test has changed outside of the database.
+     */
+    protected function tearDown(): void {
+        guard::phpunit_set_service(null);
+        parent::tearDown();
+    }
+
     /**
      * The rule for the quiz of a test.
      *
@@ -213,5 +224,83 @@ final class rule_test extends case_testcase {
         $reads = $DB->perf_get_reads();
         hook_callbacks::after_config(new \core\hook\after_config());
         $this->assertSame($reads, $DB->perf_get_reads());
+    }
+
+    /**
+     * The service that saves answers does not ask whether access is allowed. The check before an attempt stops it.
+     */
+    public function test_service_that_saves_answers(): void {
+        guard::phpunit_set_service(true);
+        $this->make_quiz();
+        $attempt = $this->attempt();
+        $id = (int) $attempt->get_attemptid();
+        $data = [
+            ['name' => 'slots', 'value' => '2'],
+            ['name' => $attempt->get_question_attempt(2)->get_control_field_name('sequencecheck'), 'value' => '1'],
+            ['name' => $attempt->get_question_attempt(2)->get_qt_field_name('answer'), 'value' => '1'],
+        ];
+        $answers = fn(): string => (string) $this->reload($attempt)->get_question_attempt(2)->get_last_qt_var('answer', '');
+        \mod_quiz_external::process_attempt($id, $data);
+        $this->assertSame('1', $answers(), 'Without page rules the service works.');
+        $this->rule(1, 60);
+        $data[1]['value'] = '2';
+        $data[2]['value'] = '0';
+        try {
+            \mod_quiz_external::process_attempt($id, $data);
+            $this->fail('The service has saved an answer.');
+        } catch (\moodle_exception $exception) {
+            $this->assertSame(get_string('browseronly', 'quizaccess_case'), $exception->errorcode);
+            $this->assertSame('1', $answers());
+        }
+    }
+
+    /**
+     * Quizzes with a fixed order of pages: "Next" opens the page and starts its clock, jumping ahead starts nothing.
+     */
+    public function test_sequential(): void {
+        global $PAGE;
+        $this->make_quiz(['navmethod' => 'sequential']);
+        $this->rule(1, 0, true);
+        $this->rule(4, 60);
+        $attempt = $this->attempt();
+        $id = (int) $attempt->get_attemptid();
+        $open = function (int $page) use ($id): void {
+            global $PAGE;
+            $PAGE = new \moodle_page();
+            $PAGE->set_url('/mod/quiz/attempt.php', ['attempt' => $id, 'page' => $page]);
+            $PAGE->set_pagetype('mod-quiz-attempt');
+            $_GET = ['attempt' => $id, 'page' => $page];
+            unset($GLOBALS['attemptobj']);
+            workspace::setup($PAGE, quiz_settings::create($this->quiz->id));
+        };
+        $open(2);
+        $this->assertSame([], progress::of_attempt($id), 'The third page cannot be opened yet.');
+        $open(0);
+        $open(1);
+        $rows = progress::of_attempt($id);
+        $this->assertGreaterThan(0, $rows[4]->timestarted);
+        $this->assertGreaterThan(0, $rows[1]->timeclosed);
+        $_GET = [];
+    }
+
+    /**
+     * While learners work, a rule can be relaxed but not added or tightened: they would lose answers.
+     */
+    public function test_running_quiz(): void {
+        $this->make_quiz();
+        $this->rule(1, 60);
+        $this->attempt();
+        $this->setAdminUser();
+        $save = fn(int $page, int $limit, bool $lock): array => save_page::execute($this->quiz->cmid, $page, $limit, $lock, false);
+        $this->assertTrue($save(1, 90, false)['saved']);
+        $this->assertTrue($save(1, 0, false)['saved']);
+        foreach ([[1, 90, false], [2, 0, true]] as $change) {
+            try {
+                $save(...$change);
+                $this->fail('The rule was tightened.');
+            } catch (\moodle_exception $exception) {
+                $this->assertSame('error_running', $exception->errorcode);
+            }
+        }
     }
 }

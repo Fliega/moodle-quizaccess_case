@@ -74,6 +74,21 @@ class page_rules {
     }
 
     /**
+     * Whether somebody is working on a quiz at the moment.
+     *
+     * @param int $quizid
+     * @return bool
+     */
+    public static function running(int $quizid): bool {
+        global $DB;
+        return $DB->record_exists_select(
+            'quiz_attempts',
+            "quiz = :quizid AND preview = 0 AND state IN ('inprogress', 'overdue')",
+            ['quizid' => $quizid]
+        );
+    }
+
+    /**
      * Rules by page of an attempt. If two rules meet on one page, after pages were joined, the stricter values count.
      *
      * @param quiz_attempt $attempt

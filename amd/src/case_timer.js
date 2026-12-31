@@ -64,9 +64,10 @@ const leave = (form) => {
  * @param {Object} options.texts
  */
 export const start = ({bar, form, pane, left, texts}) => {
-    // A slow connection takes away from the time on the screen, not from the grace on the server.
+    // Counted from the moment the page was asked for: a slow server or connection takes away from the time on the screen, not
+    // from the tolerance on the server.
     const [entry] = performance.getEntriesByType('navigation');
-    const spent = entry?.responseStart ? performance.now() - entry.responseStart : 0;
+    const spent = entry?.requestStart ? performance.now() - entry.requestStart : 0;
     const end = Date.now() - spent + left * 1000;
     const box = document.createElement('div');
     box.className = 'qacase-timer';

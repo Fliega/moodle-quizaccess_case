@@ -50,6 +50,17 @@ class settings_store {
     }
 
     /**
+     * Whether the rule is switched on for a quiz. A quiz that was never saved uses it.
+     *
+     * @param int $quizid
+     * @return bool
+     */
+    public static function enabled(int $quizid): bool {
+        global $DB;
+        return (string) $DB->get_field('quizaccess_case_settings', 'enabled', ['quizid' => $quizid]) !== '0';
+    }
+
+    /**
      * Whether the quiz of an attempt lets exhibits show the watermark. Previews outside of a quiz have no such choice.
      *
      * @param int $usageid

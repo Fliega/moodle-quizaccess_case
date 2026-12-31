@@ -472,6 +472,7 @@ class qti_stimulus_importer {
         $page = (int) $DB->get_field('quiz_slots', 'MAX(page)', ['quizid' => $quiz->id]);
         // All or nothing: half a package would leave questions without their passage.
         $transaction = $DB->start_delegated_transaction();
+        $size = 0;
         foreach ($this->cases() as $case) {
             $xml = $case['passages'] ? $this->exhibit_xml($case['passages']) : '';
             $result->exhibits += $xml === '' ? 0 : 1;
@@ -480,6 +481,11 @@ class qti_stimulus_importer {
                     '<questiontext format="html"><text>' . s($item['html']) . '</text>' . implode('', $item['files']) .
                     "</questiontext><defaultgrade>1</defaultgrade>{$item['options']}</question>";
                 $result->questions++;
+            }
+            // Many cases can share one large file, which is then stored for each of them.
+            $size += strlen($xml);
+            if ($size > 2 * qti_package::MAX_TOTAL) {
+                throw new moodle_exception('qti_toolarge', 'quizaccess_case');
             }
             $page++;
             foreach ($this->write($xml, $context, $quizobj->get_course()) as $id) {

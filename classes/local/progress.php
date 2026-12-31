@@ -79,7 +79,7 @@ class progress {
         if (!$attempt || !config::enabled()) {
             return null;
         }
-        if ((string) $DB->get_field('quizaccess_case_settings', 'enabled', ['quizid' => $attempt->quiz]) === '0') {
+        if (!settings_store::enabled((int) $attempt->quiz)) {
             return null;
         }
         $time = $DB->get_field('quizaccess_case_progress', 'timeshown', ['attemptid' => $attempt->id, 'slot' => $slot]);

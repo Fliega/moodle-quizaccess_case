@@ -98,6 +98,7 @@ class report implements renderable, templatable {
             'questions' => array_map(static fn(array $row): array => array_merge($format($row), [
                 'first' => self::time($row['first']),
             ]), $this->analytics->questions()),
+            'cansee' => has_capability('mod/quiz:viewreports', $this->quizobj->get_context()),
             'unusual' => $this->unusual(),
             'cohorts' => $cohorts,
             'heatmap' => json_encode((object) $this->analytics->heatmap($this->cohort)),
@@ -112,14 +113,21 @@ class report implements renderable, templatable {
      */
     private function unusual(): array {
         global $DB;
+        $context = $this->quizobj->get_context();
+        // Who had right answers, and how fast, is part of the results of the quiz.
+        if (!has_capability('mod/quiz:viewreports', $context)) {
+            return [];
+        }
+        $named = has_capability('quiz/grading:viewstudentnames', $context);
         $rows = array_slice($this->analytics->unusual(), 0, 100);
         $fields = 'id' . \core_user\fields::for_name()->get_sql()->selects;
         $users = $DB->get_records_list('user', 'id', array_column($rows, 'userid'), '', $fields);
-        $context = $this->quizobj->get_context();
-        $link = has_any_capability(['mod/quiz:viewreports', 'mod/quiz:grade'], $context);
         return array_map(static fn(array $row): array => [
-            'name' => fullname($users[$row['userid']], has_capability('moodle/site:viewfullnames', $context)),
-            'url' => $link ? (new moodle_url('/mod/quiz/review.php', ['attempt' => $row['attemptid']]))->out(false) : '',
+            'name' => $named
+                ? fullname($users[$row['userid']], has_capability('moodle/site:viewfullnames', $context))
+                : get_string('attemptnumber', 'quizaccess_case', $row['attemptid']),
+            // The review shows the name.
+            'url' => $named ? (new moodle_url('/mod/quiz/review.php', ['attempt' => $row['attemptid']]))->out(false) : '',
             'reading' => self::time($row['reading']),
             'usual' => self::time($row['usual']),
             'quick' => $row['quick'],

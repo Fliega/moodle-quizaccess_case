@@ -46,7 +46,7 @@ class config {
      */
     public static function grace(): int {
         $grace = get_config('quizaccess_case', 'grace');
-        return $grace === false ? 10 : min(120, max(0, (int) $grace));
+        return $grace === false ? 30 : min(120, max(0, (int) $grace));
     }
 
     /**

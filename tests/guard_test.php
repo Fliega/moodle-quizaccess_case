@@ -210,6 +210,37 @@ final class guard_test extends case_testcase {
     }
 
     /**
+     * An attempt that is overdue can only be handed in, and one that Moodle made in advance has not begun.
+     *
+     * @dataProvider state_provider
+     * @param string $state
+     */
+    public function test_states(string $state): void {
+        global $DB;
+        $this->make_quiz();
+        $this->rule(1, 0, true);
+        $attempt = $this->attempt();
+        $id = (int) $attempt->get_attemptid();
+        guard::enter($attempt, 0, time());
+        progress::note($id, 1, 'timeshown', time());
+        $this->assertTrue(guard::readable((int) $attempt->get_uniqueid(), 1, time()));
+        $DB->set_field('quiz_attempts', 'state', $state, ['id' => $id]);
+        $_POST['slots'] = '2,3,4';
+        $this->assertTrue(guard::filter_request($id, time()));
+        $this->assertSame('4', $_POST['slots']);
+        $this->assertFalse(guard::readable((int) $attempt->get_uniqueid(), 1, time()));
+    }
+
+    /**
+     * States in which no page is open although the attempt is not finished.
+     *
+     * @return array
+     */
+    public static function state_provider(): array {
+        return ['overdue' => ['overdue'], 'made in advance' => ['notstarted']];
+    }
+
+    /**
      * Two rules that meet on one page after pages were joined: the stricter values count.
      */
     public function test_joined_pages(): void {

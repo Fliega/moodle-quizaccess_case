@@ -73,14 +73,23 @@ class save_page extends external_api {
         self::validate_context($context);
         require_capability('mod/quiz:manage', $context);
         $quizid = (int) quiz_settings::create_for_cmid($data['cmid'])->get_quizid();
-        $slotids = $DB->get_fieldset_select('quiz_slots', 'id', 'quizid = :quizid AND page = :page ORDER BY slot', [
+        $slotids = $DB->get_records_select_menu('quiz_slots', 'quizid = :quizid AND page = :page', [
             'quizid' => $quizid,
             'page' => $data['page'],
-        ]);
+        ], 'slot', 'slot, id');
         if (!$slotids || $data['timelimit'] < 0 || $data['timelimit'] > config::MAX_LIMIT) {
             throw new moodle_exception('error_page', 'quizaccess_case');
         }
-        page_rules::save($quizid, $slotids, $data['timelimit'], $data['lockonleave'], $data['keepexhibit']);
+        $old = (object) ['timelimit' => 0, 'lockonleave' => 0];
+        foreach (array_intersect_key(page_rules::of_quiz($quizid), $slotids) as $rule) {
+            $old = $rule;
+        }
+        $shorter = $data['timelimit'] && (!$old->timelimit || $data['timelimit'] < $old->timelimit);
+        // Learners who have the page on their screen would lose their answers. More time or no lock is always possible.
+        if (($shorter || ($data['lockonleave'] && !$old->lockonleave)) && page_rules::running($quizid)) {
+            throw new moodle_exception('error_running', 'quizaccess_case');
+        }
+        page_rules::save($quizid, array_values($slotids), $data['timelimit'], $data['lockonleave'], $data['keepexhibit']);
         return ['saved' => true];
     }
 

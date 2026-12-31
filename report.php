@@ -80,7 +80,8 @@ if ($download !== '' && $exhibits) {
         $rows,
         static fn(array $row): array => array_map(
             // A spreadsheet would run a name that starts like a formula.
-            static fn($value) => is_string($value) && preg_match('/^[=+\-@\t\r]/', $value) ? "'$value" : $value,
+            static fn($value) => $download === 'csv' && is_string($value) && preg_match('/^[=+\-@\t\r]/', $value)
+                ? "'$value" : $value,
             $row
         )
     );

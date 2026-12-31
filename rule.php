@@ -209,6 +209,51 @@ class quizaccess_case extends access_rule_base {
     }
 
     /**
+     * The service that saves answers never asks prevent_access(). It does ask for the check that comes before an attempt, so the
+     * refusal is given there too.
+     *
+     * @param int|null $attemptid
+     * @return bool
+     */
+    public function is_preflight_check_required($attemptid) {
+        return (bool) $this->prevent_access();
+    }
+
+    /**
+     * Refuses web services. Nothing they send can satisfy this check.
+     *
+     * @param array $data
+     * @param array $files
+     * @param array $errors
+     * @param int|null $attemptid
+     * @return array
+     */
+    public function validate_preflight_check($data, $files, $errors, $attemptid) {
+        $message = $this->prevent_access();
+        return $message ? ['case' => $message] + $errors : $errors;
+    }
+
+    /**
+     * Checks the settings of a quiz. Rules that come back while learners work would close pages that are open on their screens.
+     *
+     * @param array $errors
+     * @param array $data
+     * @param array $files
+     * @param mod_quiz_mod_form $quizform
+     * @return array
+     */
+    public static function validate_settings_form_fields(array $errors, array $data, $files, mod_quiz_mod_form $quizform) {
+        $quizid = (int) ($data['instance'] ?? 0);
+        if ($quizid && !empty($data['caseenabled']) && page_rules::strict($quizid) && page_rules::running($quizid)) {
+            $before = settings_store::enabled($quizid);
+            if (!$before) {
+                $errors['caseenabled'] = get_string('error_running', 'quizaccess_case');
+            }
+        }
+        return $errors;
+    }
+
+    /**
      * Opens a page of the attempt, or sends the learner to the next one that is open.
      *
      * @param moodle_page $page

@@ -16,6 +16,7 @@
 
 namespace quizaccess_case\local;
 
+use core\lock\lock_config;
 use mod_quiz\quiz_attempt;
 use quizaccess_case\event\page_closed;
 use stdClass;
@@ -29,13 +30,32 @@ use stdClass;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class guard {
+    /** @var string State of an attempt that Moodle has made in advance. Moodle 4.5 has no constant for it. */
+    public const NOT_STARTED = 'notstarted';
+    /** @var string[] States of an attempt that can still change */
+    private const OPEN_STATES = ['notstarted', 'inprogress', 'overdue'];
+
+    /** @var bool|null Answer for unit tests */
+    private static ?bool $service = null;
+
     /**
      * Whether the request comes through a web service, for example from the Moodle app.
      *
      * @return bool
      */
     public static function is_service(): bool {
-        return defined('WS_SERVER') && WS_SERVER;
+        return self::$service ?? (defined('WS_SERVER') && WS_SERVER);
+    }
+
+    /**
+     * Lets a unit test act like a web service. Moodle has set the constant by then.
+     *
+     * @param bool|null $service
+     */
+    public static function phpunit_set_service(?bool $service): void {
+        if (PHPUNIT_TEST) {
+            self::$service = $service;
+        }
     }
 
     /**
@@ -70,6 +90,28 @@ class guard {
         if (!$rules) {
             return [null, null];
         }
+        // Two windows that open two locked pages at the same moment would not see each other.
+        $lock = array_filter(array_column($rules, 'lockonleave'))
+            ? lock_config::get_lock_factory('quizaccess_case')->get_lock('attempt' . $attempt->get_attemptid(), 5) : null;
+        try {
+            return self::enter_page($attempt, $rules, $page, $now);
+        } finally {
+            if ($lock) {
+                $lock->release();
+            }
+        }
+    }
+
+    /**
+     * Opens a page of a quiz with rules.
+     *
+     * @param quiz_attempt $attempt
+     * @param stdClass[] $rules
+     * @param int $page
+     * @param int $now
+     * @return array See enter()
+     */
+    private static function enter_page(quiz_attempt $attempt, array $rules, int $page, int $now): array {
         $attemptid = (int) $attempt->get_attemptid();
         $rows = progress::of_attempt($attemptid);
         $rule = $rules[$page] ?? null;
@@ -128,19 +170,22 @@ class guard {
      *
      * Exhibits are left out. Marks and notes are no answers, and an exhibit can go on over several pages.
      *
+     * An attempt that is overdue can only be handed in, so all its pages with a rule are closed.
+     *
      * @param quiz_attempt $attempt
      * @param int $now
      * @return int[]
      */
     public static function closed_slots(quiz_attempt $attempt, int $now): array {
         $rows = progress::of_attempt((int) $attempt->get_attemptid());
+        $running = $attempt->get_state() === quiz_attempt::IN_PROGRESS;
         $closed = [];
         foreach (page_rules::of_attempt($attempt) as $page => $rule) {
             if (!$rule->timelimit && !$rule->lockonleave) {
                 continue;
             }
             $row = $rows[$rule->slot] ?? null;
-            if ($row && $row->timestarted && !self::closed($rule, $row, $now, config::grace())) {
+            if ($running && $row && $row->timestarted && !self::closed($rule, $row, $now, config::grace())) {
                 continue;
             }
             foreach ($attempt->get_slots($page) as $slot) {
@@ -165,8 +210,8 @@ class guard {
     public static function filter_request(int $attemptid, int $now): bool {
         global $CFG, $DB, $USER;
         // The quiz itself turns away everybody else.
-        $own = ['id' => $attemptid, 'userid' => $USER->id, 'state' => 'inprogress'];
-        $quizid = $DB->get_field('quiz_attempts', 'quiz', $own);
+        $record = $DB->get_record('quiz_attempts', ['id' => $attemptid, 'userid' => $USER->id], 'quiz, state');
+        $quizid = $record && in_array($record->state, self::OPEN_STATES, true) ? (int) $record->quiz : 0;
         if (!$quizid || !page_rules::strict((int) $quizid) || !self::applies((int) $quizid)) {
             return false;
         }
@@ -192,11 +237,14 @@ class guard {
     public static function readable(int $usageid, int $slot, int $now): bool {
         global $CFG, $DB;
         $record = $DB->get_record('quiz_attempts', ['uniqueid' => $usageid], 'id, quiz, state');
-        if (!$record || $record->state !== 'inprogress' || !page_rules::strict((int) $record->quiz)) {
+        if (!$record || !in_array($record->state, self::OPEN_STATES, true) || !page_rules::strict((int) $record->quiz)) {
             return true;
         }
         if (!self::applies((int) $record->quiz)) {
             return true;
+        }
+        if ($record->state !== quiz_attempt::IN_PROGRESS) {
+            return false;
         }
         require_once($CFG->dirroot . '/mod/quiz/locallib.php');
         $attempt = quiz_attempt::create((int) $record->id);
@@ -227,8 +275,6 @@ class guard {
      * @return bool
      */
     private static function applies(int $quizid): bool {
-        global $DB;
-        return config::enabled() &&
-            (string) $DB->get_field('quizaccess_case_settings', 'enabled', ['quizid' => $quizid]) !== '0';
+        return config::enabled() && settings_store::enabled($quizid);
     }
 }

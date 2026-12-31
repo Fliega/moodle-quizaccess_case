@@ -62,10 +62,17 @@ final class provider_test extends case_testcase {
      * A learner gets the own times, a teacher the own evidence.
      */
     public function test_export(): void {
+        global $DB;
         [$quizobj, , $teacher] = $this->data();
+        $attempt = $DB->get_record('quiz_attempts', ['quiz' => $this->quiz->id, 'userid' => $this->student->id]);
+        $notes = str_repeat('Long note. ', 100);
+        $this->setUser($this->student);
+        \mod_quiz\quiz_attempt::create($attempt->id)
+            ->process_submitted_actions(time(), false, [1 => ['seen' => 1, 'scratchpad' => $notes]]);
         $data = provider::export_quizaccess_user_data($quizobj, $this->student);
         $this->assertCount(1, $data->pages);
         $this->assertEquals(7, $data->reading[0]->seconds);
+        $this->assertSame($notes, $data->exhibits[0]->notes);
         $this->assertObjectNotHasProperty('evidence', $data);
         $this->assertCount(1, provider::export_quizaccess_user_data($quizobj, $teacher)->evidence);
     }

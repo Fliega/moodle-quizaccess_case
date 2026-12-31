@@ -73,13 +73,21 @@ class workspace {
             return;
         }
         $attempt = self::attempt($quizobj);
-        if (!$attempt || $review === ($attempt->get_state() === quiz_attempt::IN_PROGRESS)) {
+        if (!$attempt) {
+            return;
+        }
+        // Newer versions of Moodle can make attempts before the quiz opens, and show them without starting them.
+        if (!$review && $attempt->get_state() === guard::NOT_STARTED) {
+            redirect($attempt->view_url());
+        }
+        if ($review === ($attempt->get_state() === quiz_attempt::IN_PROGRESS)) {
             return;
         }
         $number = $attempt->force_page_number_into_range(optional_param('page', 0, PARAM_INT));
         $left = null;
         if (!$review) {
-            if (!self::may_open($attempt)) {
+            // The quiz is about to turn away somebody who jumps ahead. Nothing may start then, least of all the clock of a tab.
+            if (!self::may_open($attempt) || !$attempt->check_page_access($number)) {
                 return;
             }
             $left = self::open($attempt, $number);
@@ -163,9 +171,6 @@ class workspace {
      * @return int|null Seconds left, null for no limit
      */
     private static function open(quiz_attempt $attempt, int $number): ?int {
-        if (!$attempt->check_page_access($number, false)) {
-            return null;
-        }
         [$other, $left] = guard::enter($attempt, $number, self::now());
         if ($other !== null) {
             redirect(

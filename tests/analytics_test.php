@@ -134,6 +134,7 @@ final class analytics_test extends case_testcase {
      * Quick right answers are pointed out. Quick wrong ones are not.
      */
     public function test_unusual(): void {
+        global $DB, $PAGE;
         $this->make_quiz();
         for ($i = 0; $i < 8; $i++) {
             $this->learner($i, 2, 60, 50);
@@ -144,6 +145,20 @@ final class analytics_test extends case_testcase {
         $this->assertCount(1, $rows);
         $this->assertSame((int) $quick->get_attemptid(), $rows[0]['attemptid']);
         $this->assertSame(1, $rows[0]['quick']);
+        // Without the right to see names there is a number, without the right to see results there is nothing.
+        $quizobj = quiz_settings::create($this->quiz->id);
+        $teacher = $this->getDataGenerator()->create_and_enrol($this->course, 'editingteacher');
+        $this->setUser($teacher);
+        $unusual = function () use ($quizobj, $PAGE): array {
+            $report = new output\report($quizobj, new case_analytics($quizobj, 1), 'all', new \moodle_url('/'));
+            return $report->export_for_template($PAGE->get_renderer('core'))['unusual'];
+        };
+        $this->assertSame(fullname($DB->get_record('user', ['id' => $quick->get_userid()])), $unusual()[0]['name']);
+        $role = $DB->get_field('role', 'id', ['shortname' => 'editingteacher']);
+        assign_capability('quiz/grading:viewstudentnames', CAP_PROHIBIT, $role, $quizobj->get_context()->id, true);
+        $this->assertSame(['Attempt ' . $quick->get_attemptid(), ''], [$unusual()[0]['name'], $unusual()[0]['url']]);
+        assign_capability('mod/quiz:viewreports', CAP_PROHIBIT, $role, $quizobj->get_context()->id, true);
+        $this->assertSame([], $unusual());
     }
 
     /**

@@ -53,7 +53,8 @@ class hook_callbacks {
         if (during_initial_install() || !get_config('quizaccess_case', 'version')) {
             return;
         }
-        $refused = guard::filter_request(optional_param('attempt', 0, PARAM_INT), time());
+        // The moment the request arrived counts. On a busy server the learner may have waited for a while already.
+        $refused = guard::filter_request(optional_param('attempt', 0, PARAM_INT), (int) ($_SERVER['REQUEST_TIME'] ?? time()));
         if ($refused && isset($loaded[0])) {
             notification::warning(get_string('answersrefused', 'quizaccess_case'));
         }

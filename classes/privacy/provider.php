@@ -89,6 +89,27 @@ class provider implements \core_privacy\local\metadata\provider, quizaccess_prov
                 'firstanswer' => $row->firstanswer,
             ];
         }
+        // Moodle itself exports only the beginning of the notes. Each step holds everything, so the last one is enough.
+        $rows = $DB->get_records_sql(
+            "SELECT d.id, qa.attempt, t.slot, d.name, d.value
+               FROM {quiz_attempts} qa
+               JOIN {question_attempts} t ON t.questionusageid = qa.uniqueid
+               JOIN {question} q ON q.id = t.questionid AND q.qtype = 'exhibit'
+               JOIN {question_attempt_steps} s ON s.questionattemptid = t.id
+               JOIN {question_attempt_step_data} d ON d.attemptstepid = s.id AND d.name IN ('scratchpad', 'highlights')
+              WHERE qa.quiz = :quiz AND qa.userid = :user AND qa.preview = 0
+           ORDER BY s.sequencenumber, d.id",
+            $params
+        );
+        $exhibits = [];
+        foreach ($rows as $row) {
+            $key = "$row->attempt-$row->slot";
+            $exhibits[$key] ??= (object) ['attempt' => $row->attempt, 'slot' => $row->slot, 'notes' => '', 'highlights' => ''];
+            $exhibits[$key]->{$row->name === 'scratchpad' ? 'notes' : 'highlights'} = $row->value;
+        }
+        if ($exhibits) {
+            $result->exhibits = array_values($exhibits);
+        }
         $evidence = ['quizid' => $quiz->get_quizid(), 'usermodified' => $user->id];
         foreach ($DB->get_records('quizaccess_case_evidence', $evidence, 'id') as $row) {
             $result->evidence[] = (object) ['timemodified' => transform::datetime($row->timemodified)];
