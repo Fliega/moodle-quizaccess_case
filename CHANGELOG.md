@@ -6,7 +6,13 @@ All changes that matter for users and developers. The format follows [Keep a Cha
 
 ### Changed
 
-- All templates name the copyright holder and the licence. Nothing changes for users
+- All templates name the copyright holder and the licence
+
+### Fixed
+
+- The menu for a marked passage and the windows of the exhibit are no longer covered by the line between the panes
+- Case pages: a rule that is refused because learners are working on the quiz no longer stays on the page as if it was saved
+- Review: the keyboard focus stays on the buttons after evidence was removed
 
 ## 1.0.0
 

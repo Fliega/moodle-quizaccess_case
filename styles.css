@@ -120,8 +120,10 @@
     border: 2px solid var(--bs-danger, currentcolor);
 }
 
+/* A sticky element is a layer of its own: menus and windows of the exhibit have to lie above the line and the questions. */
 .qacase-pane-left {
     position: sticky;
+    z-index: 4;
     top: calc(var(--qacase-top, 0px) + var(--qacase-bar, 0px) + 0.5rem);
     display: flex;
     height: calc(var(--qacase-end, 100vh) - var(--qacase-top, 0px) - var(--qacase-bar, 0px) - 1.5rem);
