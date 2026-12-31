@@ -99,10 +99,10 @@ jobs:
           echo "NVM_DIR=$HOME/.nvm" >> $GITHUB_ENV
 
       - name: Add the question type this plugin depends on
-        # Its browser tests run in its own repository.
+        # Its browser tests run in its own repository. Its steps stay, because the tests here use them.
         run: |
           moodle-plugin-ci add-plugin --branch main Fliega/moodle-qtype_exhibit
-          rm -rf moodle-plugin-ci-plugins/*/tests/behat
+          rm -f moodle-plugin-ci-plugins/*/tests/behat/*.feature
 
       - name: Install moodle-plugin-ci
         # Retries only when cloning Moodle failed, before anything was installed.
