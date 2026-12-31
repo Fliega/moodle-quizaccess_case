@@ -17,7 +17,6 @@
  * The line between the two panes. It can be dragged, moved with the arrow keys, and set back with a double click.
  *
  * @module     quizaccess_case/splitter
- * @module     quizaccess_case/splitter
  * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later

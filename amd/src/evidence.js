@@ -17,7 +17,6 @@
  * Shows the passages that justify an answer in the review, and lets teachers choose them there.
  *
  * @module     quizaccess_case/evidence
- * @module     quizaccess_case/evidence
  * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later

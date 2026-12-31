@@ -17,6 +17,7 @@
 namespace quizaccess_case\task;
 
 use core\task\scheduled_task;
+use quizaccess_case\local\settings_store;
 
 /**
  * Deletes data of attempts and questions that no longer exist. Resetting a course deletes attempts without telling anybody.
@@ -41,12 +42,7 @@ class cleanup extends scheduled_task {
      */
     public function execute() {
         global $DB;
-        foreach (['progress', 'dwell'] as $table) {
-            $DB->delete_records_select(
-                "quizaccess_case_$table",
-                "NOT EXISTS (SELECT 1 FROM {quiz_attempts} qa WHERE qa.id = {quizaccess_case_$table}.attemptid)"
-            );
-        }
+        settings_store::delete_orphans();
         foreach (['pagerules' => 'slotid', 'evidence' => 'exhibitslotid'] as $table => $field) {
             $DB->delete_records_select(
                 "quizaccess_case_$table",

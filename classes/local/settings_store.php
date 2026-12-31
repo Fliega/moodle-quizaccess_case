@@ -76,11 +76,19 @@ class settings_store {
         foreach (['settings', 'pagerules', 'evidence'] as $table) {
             $DB->delete_records("quizaccess_case_$table", ['quizid' => $quizid]);
         }
+        // The quiz has deleted its attempts before it asks the rules, so they can no longer be found by the quiz.
+        self::delete_orphans();
+    }
+
+    /**
+     * Deletes times whose attempt is gone.
+     */
+    public static function delete_orphans(): void {
+        global $DB;
         foreach (['progress', 'dwell'] as $table) {
             $DB->delete_records_select(
                 "quizaccess_case_$table",
-                'attemptid IN (SELECT id FROM {quiz_attempts} WHERE quiz = :quiz)',
-                ['quiz' => $quizid]
+                "NOT EXISTS (SELECT 1 FROM {quiz_attempts} qa WHERE qa.id = {quizaccess_case_$table}.attemptid)"
             );
         }
     }

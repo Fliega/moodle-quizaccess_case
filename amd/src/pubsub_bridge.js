@@ -20,7 +20,6 @@
  * data-qacase-tab and data-qacase-anchor do the same, but the editor removes them for people without trusted content.
  *
  * @module     quizaccess_case/pubsub_bridge
- * @module     quizaccess_case/pubsub_bridge
  * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later

@@ -20,7 +20,6 @@
  * iframes, canvases and editors are not loaded twice, and autosave and offline rules find every field.
  *
  * @module     quizaccess_case/workspace
- * @module     quizaccess_case/workspace
  * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later

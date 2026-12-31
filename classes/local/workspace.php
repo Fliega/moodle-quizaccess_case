@@ -87,7 +87,7 @@ class workspace {
         $all = $review && self::shows_all($attempt);
         $slots = $attempt->get_slots($all ? 'all' : $number);
         $exhibits = self::exhibits($attempt, $slots);
-        $kept = $all || $exhibits ? null : self::kept($attempt, $number, (int) reset($slots));
+        $kept = $all || $exhibits ? null : self::kept($attempt, $number);
         if (!$review) {
             foreach (array_filter(array_merge($exhibits, [$kept])) as $slot) {
                 progress::note((int) $attempt->get_attemptid(), $slot, 'timeshown', self::now());
@@ -209,11 +209,15 @@ class workspace {
      *
      * @param quiz_attempt $attempt
      * @param int $number
-     * @param int $first First slot of the page
      * @return int|null
      */
-    private static function kept(quiz_attempt $attempt, int $number, int $first): ?int {
+    public static function kept(quiz_attempt $attempt, int $number): ?int {
         if (empty(page_rules::of_attempt($attempt)[$number]->keepexhibit)) {
+            return null;
+        }
+        $slots = $attempt->get_slots($number);
+        $first = (int) reset($slots);
+        if (self::exhibits($attempt, $slots)) {
             return null;
         }
         $earlier = self::exhibits($attempt, array_filter($attempt->get_slots(), static fn($slot): bool => $slot < $first));

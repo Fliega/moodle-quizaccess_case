@@ -58,7 +58,7 @@ class pages implements renderable, templatable {
         foreach ($structure->get_slots() as $slot) {
             $number = (int) $slot->page;
             $type = $structure->get_question_type_for_slot($slot->slot);
-            $name = $structure->get_question_name_in_slot($slot->slot);
+            $name = $structure->get_question_in_slot($slot->slot)->name;
             $name = format_string($name, true, ['context' => $context, 'escape' => false]);
             $pages[$number] ??= [
                 'number' => $number,
@@ -91,8 +91,10 @@ class pages implements renderable, templatable {
             $pages[$number]['cankeep'] = $page['keepname'] !== '' && empty($own[$number]);
         }
         $shuffled = array_filter($structure->get_sections(), static fn($section): bool => (bool) $section->shufflequestions);
+        $limited = array_filter(array_column($pages, 'seconds'));
         return [
             'id' => 'qacase-pages',
+            'extratime' => $limited && !$this->quizobj->get_quiz()->timelimit,
             'cmid' => (int) $this->quizobj->get_cmid(),
             'notice' => $shuffled ? get_string('shuffled', 'quizaccess_case') : '',
             'pages' => array_values($pages),

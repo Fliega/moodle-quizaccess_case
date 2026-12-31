@@ -163,8 +163,10 @@ class guard {
      * @return bool Whether an answer was refused
      */
     public static function filter_request(int $attemptid, int $now): bool {
-        global $CFG, $DB;
-        $quizid = $DB->get_field('quiz_attempts', 'quiz', ['id' => $attemptid, 'state' => 'inprogress']);
+        global $CFG, $DB, $USER;
+        // The quiz itself turns away everybody else.
+        $own = ['id' => $attemptid, 'userid' => $USER->id, 'state' => 'inprogress'];
+        $quizid = $DB->get_field('quiz_attempts', 'quiz', $own);
         if (!$quizid || !page_rules::strict((int) $quizid) || !self::applies((int) $quizid)) {
             return false;
         }
@@ -175,6 +177,47 @@ class guard {
         $slots = $sent === null ? $attempt->get_slots() : array_filter(explode(',', $sent));
         $_POST['slots'] = implode(',', array_diff($slots, $closed));
         return (bool) array_intersect($slots, $closed);
+    }
+
+    /**
+     * Whether the learner may read an exhibit at this moment. The question type asks before it hands out a tab or a file.
+     *
+     * Without this check somebody could read the exhibit of a page with a time limit before opening the page.
+     *
+     * @param int $usageid
+     * @param int $slot
+     * @param int $now
+     * @return bool
+     */
+    public static function readable(int $usageid, int $slot, int $now): bool {
+        global $CFG, $DB;
+        $record = $DB->get_record('quiz_attempts', ['uniqueid' => $usageid], 'id, quiz, state');
+        if (!$record || $record->state !== 'inprogress' || !page_rules::strict((int) $record->quiz)) {
+            return true;
+        }
+        if (!self::applies((int) $record->quiz)) {
+            return true;
+        }
+        require_once($CFG->dirroot . '/mod/quiz/locallib.php');
+        $attempt = quiz_attempt::create((int) $record->id);
+        $rows = progress::of_attempt((int) $record->id);
+        if (empty($rows[$slot]->timeshown)) {
+            return false;
+        }
+        $rules = page_rules::of_attempt($attempt);
+        $open = static fn(int $page): bool => !isset($rules[$page]) ||
+            !self::closed($rules[$page], $rows[$rules[$page]->slot] ?? null, $now);
+        $own = (int) $attempt->get_question_page($slot);
+        if ($open($own)) {
+            return true;
+        }
+        // The exhibit can go on over later pages.
+        foreach ($rules as $page => $rule) {
+            if ($page > $own && $open($page) && workspace::kept($attempt, $page) === $slot) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

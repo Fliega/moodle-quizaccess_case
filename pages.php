@@ -45,5 +45,9 @@ $page = new pages(quiz_settings::create_for_cmid($cm->id));
 echo $OUTPUT->header();
 echo $OUTPUT->heading(get_string('pages', 'quizaccess_case'));
 echo html_writer::tag('p', get_string('pages_intro', 'quizaccess_case'));
+if (has_capability('moodle/question:add', $context)) {
+    $url = new moodle_url('/mod/quiz/accessrule/case/import.php', ['id' => $cm->id]);
+    echo html_writer::tag('p', html_writer::link($url, get_string('qti', 'quizaccess_case')));
+}
 echo $OUTPUT->render_from_template('quizaccess_case/pages', $page->export_for_template($OUTPUT));
 echo $OUTPUT->footer();

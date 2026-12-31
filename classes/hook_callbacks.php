@@ -32,7 +32,7 @@ use quizaccess_case\local\workspace;
  */
 class hook_callbacks {
     /** Pages of the quiz that take answers. */
-    private const SCRIPTS = ['/mod/quiz/processattempt.php', '/mod/quiz/autosave.ajax.php'];
+    private const SCRIPTS = ['processattempt.php', 'autosave.ajax.php'];
 
     /**
      * Takes answers of closed pages out of a request.
@@ -43,12 +43,18 @@ class hook_callbacks {
      * @param after_config $hook
      */
     public static function after_config(after_config $hook): void {
-        global $SCRIPT;
-        if (!in_array($SCRIPT, self::SCRIPTS, true) || during_initial_install() || !get_config('quizaccess_case', 'version')) {
+        global $CFG;
+        // The files that PHP has loaded decide, not the address: "processattempt.php/x" runs the same file.
+        $folder = realpath("$CFG->dirroot/mod/quiz") . DIRECTORY_SEPARATOR;
+        $loaded = array_intersect([$folder . self::SCRIPTS[0], $folder . self::SCRIPTS[1]], get_included_files());
+        if (!$loaded) {
+            return;
+        }
+        if (during_initial_install() || !get_config('quizaccess_case', 'version')) {
             return;
         }
         $refused = guard::filter_request(optional_param('attempt', 0, PARAM_INT), time());
-        if ($refused && $SCRIPT === self::SCRIPTS[0]) {
+        if ($refused && isset($loaded[0])) {
             notification::warning(get_string('answersrefused', 'quizaccess_case'));
         }
     }

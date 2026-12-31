@@ -24,6 +24,7 @@
         "id": "qacase-pages",
         "cmid": 5,
         "notice": "",
+        "extratime": false,
         "pages": [
             {
                 "number": 1,
@@ -52,6 +53,7 @@
 }}
 <div id="{{id}}" class="qacase-pages">
     {{#notice}}<div class="alert alert-warning">{{notice}}</div>{{/notice}}
+    {{#extratime}}<div class="alert alert-info">{{#str}}extratime, quizaccess_case{{/str}}</div>{{/extratime}}
     {{#pages}}
     <section class="qacase-card{{#ruled}} qacase-card-ruled{{/ruled}}" data-page="{{number}}" aria-labelledby="{{id}}-h-{{number}}">
         <h3 class="qacase-card-title" id="{{id}}-h-{{number}}">{{#str}}pagenumber, quizaccess_case, {{number}}{{/str}}</h3>

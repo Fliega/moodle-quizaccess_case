@@ -1,0 +1,144 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template quizaccess_case/report
+
+    Reading times, unusual attempts and the marks of all readers.
+
+    Example context (json):
+    {
+        "count": 40,
+        "quarters": true,
+        "few": false,
+        "tabs": [{"name": "Patient chart", "median": "2:10", "top": "2:40", "bottom": "1:05", "width": 100, "readers": 40, "unread": 0}],
+        "questions": [{"number": "1", "name": "Cause", "median": "0:50", "top": "0:40", "bottom": "1:10", "first": "1:30"}],
+        "unusual": [{"name": "Ann Lee", "url": "https://example.com/review", "reading": "0:04", "usual": "3:10", "quick": 2, "unread": true}],
+        "cohorts": [{"name": "Everybody", "url": "https://example.com/report", "active": true}],
+        "heatmap": "{}",
+        "exhibit": [{"title": "Patient chart", "icon": "fa-file-lines", "html": "<p>Text</p>"}]
+    }
+}}
+<div class="qacase-report">
+    {{^count}}<div class="alert alert-info">{{#str}}noattempts, quizaccess_case{{/str}}</div>{{/count}}
+    {{#count}}
+    <p>{{#str}}reportcount, quizaccess_case, {{count}}{{/str}} {{#few}}{{#str}}reportfew, quizaccess_case{{/str}}{{/few}}</p>
+    <section>
+        <h3>{{#str}}report_tabs, quizaccess_case{{/str}}</h3>
+        <div class="qacase-table">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th scope="col">{{#str}}column_tab, quizaccess_case{{/str}}</th>
+                        <th scope="col">{{#str}}column_median, quizaccess_case{{/str}}</th>
+                        {{#quarters}}
+                        <th scope="col">{{#str}}column_top, quizaccess_case{{/str}}</th>
+                        <th scope="col">{{#str}}column_bottom, quizaccess_case{{/str}}</th>
+                        {{/quarters}}
+                        <th scope="col">{{#str}}column_unread, quizaccess_case{{/str}}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{#tabs}}
+                    <tr>
+                        <th scope="row">{{name}}</th>
+                        <td><span class="qacase-meter" style="--qacase-share: {{width}}%"></span>{{median}}</td>
+                        {{#quarters}}<td>{{top}}</td><td>{{bottom}}</td>{{/quarters}}
+                        <td>{{unread}}</td>
+                    </tr>
+                    {{/tabs}}
+                </tbody>
+            </table>
+        </div>
+    </section>
+    <section>
+        <h3>{{#str}}report_questions, quizaccess_case{{/str}}</h3>
+        <div class="qacase-table">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th scope="col">{{#str}}column_question, quizaccess_case{{/str}}</th>
+                        <th scope="col">{{#str}}column_median, quizaccess_case{{/str}}</th>
+                        {{#quarters}}
+                        <th scope="col">{{#str}}column_top, quizaccess_case{{/str}}</th>
+                        <th scope="col">{{#str}}column_bottom, quizaccess_case{{/str}}</th>
+                        {{/quarters}}
+                        <th scope="col">{{#str}}column_first, quizaccess_case{{/str}}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{#questions}}
+                    <tr>
+                        <th scope="row">{{number}}. {{name}}</th>
+                        <td>{{median}}</td>
+                        {{#quarters}}<td>{{top}}</td><td>{{bottom}}</td>{{/quarters}}
+                        <td>{{first}}</td>
+                    </tr>
+                    {{/questions}}
+                </tbody>
+            </table>
+        </div>
+    </section>
+    {{^few}}
+    <section>
+        <h3>{{#str}}report_unusual, quizaccess_case{{/str}}</h3>
+        <p>{{#str}}report_unusual_intro, quizaccess_case{{/str}}</p>
+        {{^unusual}}<p><strong>{{#str}}report_unusual_none, quizaccess_case{{/str}}</strong></p>{{/unusual}}
+        {{#unusual.0}}
+        <div class="qacase-table">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th scope="col">{{#str}}fullname{{/str}}</th>
+                        <th scope="col">{{#str}}column_reading, quizaccess_case{{/str}}</th>
+                        <th scope="col">{{#str}}column_usual, quizaccess_case{{/str}}</th>
+                        <th scope="col">{{#str}}column_quick, quizaccess_case{{/str}}</th>
+                    </tr>
+                </thead>
+                <tbody>
+        {{/unusual.0}}
+                    {{#unusual}}
+                    <tr>
+                        <th scope="row">{{#url}}<a href="{{url}}">{{name}}</a>{{/url}}{{^url}}{{name}}{{/url}}</th>
+                        <td>{{reading}}</td>
+                        <td>{{usual}}</td>
+                        <td>{{quick}}</td>
+                    </tr>
+                    {{/unusual}}
+        {{#unusual.0}}
+                </tbody>
+            </table>
+        </div>
+        {{/unusual.0}}
+    </section>
+    {{/few}}
+    <section>
+        <h3>{{#str}}report_heatmap, quizaccess_case{{/str}}</h3>
+        <p>{{#str}}report_heatmap_intro, quizaccess_case{{/str}}</p>
+        <nav class="qacase-choice" aria-label="{{#str}}report_heatmap, quizaccess_case{{/str}}">
+            {{#cohorts}}<a class="qacase-button" href="{{url}}#qacase-heatmap"{{#active}} aria-current="true"{{/active}}>{{name}}</a>{{/cohorts}}
+        </nav>
+        <div id="qacase-heatmap" data-heatmap="{{heatmap}}">
+            {{#exhibit}}
+            <section class="qacase-heat-tab">
+                <h4><i class="fa {{icon}}" aria-hidden="true"></i> {{title}}</h4>
+                {{{html}}}
+            </section>
+            {{/exhibit}}
+        </div>
+    </section>
+    {{/count}}
+</div>
