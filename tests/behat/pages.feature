@@ -73,6 +73,16 @@ Feature: Time limits and locks for pages of a case
     When I press "Finish attempt ..."
     Then I should see "Answer saved" in the "1" "table_row"
 
+  @javascript
+  Scenario: Two quick changes are both saved
+    Given I am on the "Case exam" "quiz activity" page logged in as teacher1
+    When I follow "Case pages"
+    And I set the field "minutes" in the ".qacase-card:nth-of-type(1)" "css_element" to "3"
+    And I click on "lock" "checkbox" in the ".qacase-card:nth-of-type(1)" "css_element"
+    And I reload the page
+    Then the field "minutes" matches value "3"
+    And the field "lock" matches value "1"
+
   @javascript @accessibility
   Scenario: Everybody can set the rules
     Given I am on the "Case exam" "quiz activity" page logged in as teacher1

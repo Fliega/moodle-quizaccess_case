@@ -36,7 +36,7 @@ import {selected} from 'qtype_exhibit/highlighter';
  * @param {Object} config
  * @param {Object} workspace
  */
-export const start = async (config, workspace) => {
+export const start = async(config, workspace) => {
     const keys = ['showevidence', 'setevidence', 'removeevidence', 'selectevidence', 'evidencesaved', 'evidenceremoved'];
     const list = await getStrings(keys.map((key) => ({key, component: 'quizaccess_case'})));
     const texts = Object.fromEntries(keys.map((key, index) => [key, list[index]]));
@@ -59,7 +59,7 @@ export const start = async (config, workspace) => {
             box.append(element);
             return element;
         };
-        const save = async (exhibit, ranges) => {
+        const save = async(exhibit, ranges) => {
             const pending = new Pending('quizaccess_case/evidence');
             try {
                 await call([{

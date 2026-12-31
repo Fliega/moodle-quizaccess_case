@@ -323,7 +323,8 @@ class qti_stimulus_importer {
         $wrong = count($choices) - count($right);
         $xml = '<single>' . ($single ? 'true' : 'false') . '</single><shuffleanswers>' .
             (qti_body::attribute($interaction, 'shuffle') === 'true' ? '1' : '0') . '</shuffleanswers>' .
-            '<answernumbering>abc</answernumbering>';
+            // Off as in new questions of Moodle. The prompt of the item says what to do.
+            '<answernumbering>abc</answernumbering><showstandardinstruction>0</showstandardinstruction>';
         foreach ($choices as $id => $html) {
             $good = round(100 / count($right), 5);
             $bad = $single ? 0 : -round(100 / max(1, $wrong), 5);

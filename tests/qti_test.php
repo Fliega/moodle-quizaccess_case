@@ -104,6 +104,7 @@ final class qti_test extends case_testcase {
         $slots = $DB->get_records_menu('quiz_slots', ['quizid' => $this->quiz->id], 'slot', 'slot, page');
         $this->assertEquals([4, 4, 4], array_values(array_slice($slots, 5, null, true)));
         $exhibit = $DB->get_record('question', ['name' => 'Mr A & B', 'qtype' => 'exhibit'], '*', MUST_EXIST);
+        $this->assertEquals(0, $exhibit->length);
         $content = $DB->get_field('qtype_exhibit_tabs', 'content', ['questionid' => $exhibit->id]);
         $this->assertStringContainsString('@@PLUGINFILE@@/x.png', $content);
         $this->assertStringContainsString('Text &lt; 5', $content);
@@ -114,6 +115,8 @@ final class qti_test extends case_testcase {
         $this->assertTrue($DB->record_exists('files', $file));
         $second = $DB->get_field('question', 'id', ['name' => 'Second', 'qtype' => 'multichoice'], MUST_EXIST);
         $this->assertEquals(0, $DB->get_field('qtype_multichoice_options', 'single', ['questionid' => $second]));
+        $shown = $DB->get_field('qtype_multichoice_options', 'showstandardinstruction', ['questionid' => $second]);
+        $this->assertEquals(0, $shown);
         $this->assertEquals(0, (float) $DB->get_field('question_answers', 'SUM(fraction)', ['question' => $second]));
     }
 

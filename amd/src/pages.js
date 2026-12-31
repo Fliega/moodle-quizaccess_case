@@ -48,8 +48,7 @@ const read = (card) => ({
  */
 export const init = (id, cmid) => {
     const root = document.getElementById(id);
-    const save = async (cards) => {
-        const pending = new Pending('quizaccess_case/pages');
+    const send = async(cards) => {
         const saved = await Promise.allSettled(call(cards.map((card) => {
             const {minutes, lock, keep} = read(card);
             return {
@@ -73,7 +72,12 @@ export const init = (id, cmid) => {
             });
             toast(await getString('changessaved'));
         }
-        pending.resolve();
+    };
+    // One request after the other. Two at once could arrive in the wrong order, and the older values would win.
+    let queue = Promise.resolve();
+    const save = (cards) => {
+        const pending = new Pending('quizaccess_case/pages');
+        queue = queue.then(() => send(cards)).catch(exception).finally(() => pending.resolve());
     };
     root.addEventListener('change', (event) => {
         const card = event.target.closest('[data-page]');

@@ -31,7 +31,7 @@ import {paint} from 'qtype_exhibit/highlighter';
  *
  * @param {String} id
  */
-export const init = async (id) => {
+export const init = async(id) => {
     const root = document.getElementById(id);
     if (!root) {
         return;

@@ -230,7 +230,7 @@
 /* Page with the rules. */
 .qacase-pages {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
     gap: 1rem;
 }
 
@@ -328,7 +328,8 @@
     margin-inline-end: 0.5rem;
     border-radius: 0.25rem;
     background:
-        linear-gradient(var(--bs-primary, currentcolor), var(--bs-primary, currentcolor)) 0 0 / var(--qacase-share, 0%) 100% no-repeat,
+        linear-gradient(var(--bs-primary, currentcolor), var(--bs-primary, currentcolor))
+        0 0 / var(--qacase-share, 0%) 100% no-repeat,
         var(--bs-secondary-bg, transparent);
 }
 

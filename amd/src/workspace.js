@@ -306,7 +306,7 @@ class Workspace {
 }
 
 /** Starts the workspace. */
-export const init = async () => {
+export const init = async() => {
     const data = document.getElementById('qacase-data');
     if (!data || data.dataset.ready) {
         return;
