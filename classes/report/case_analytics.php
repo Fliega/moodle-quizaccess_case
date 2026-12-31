@@ -18,6 +18,7 @@ namespace quizaccess_case\report;
 
 use mod_quiz\quiz_settings;
 use qtype_exhibit\local\annotations;
+use qtype_exhibit\local\tabs;
 use question_bank;
 use question_engine_data_mapper;
 use qubaid_list;
@@ -72,13 +73,12 @@ class case_analytics {
             $where = 'AND EXISTS (SELECT 1 FROM {groups_members} gm WHERE gm.userid = qa.userid AND gm.groupid = :groupid)';
             $params['groupid'] = $groupid;
         } else if ($userid) {
-            $where = 'AND EXISTS (
-                SELECT 1
-                  FROM {groups_members} gm
-                  JOIN {groups_members} own ON own.groupid = gm.groupid AND own.userid = :userid
-                  JOIN {groups} g ON g.id = gm.groupid AND g.courseid = :courseid
-                 WHERE gm.userid = qa.userid)';
-            $params += ['userid' => $userid, 'courseid' => $quizobj->get_courseid()];
+            // Groups that are only for messages do not separate anybody. Nor do those outside of the grouping of the quiz.
+            $grouping = (int) $quizobj->get_cm()->groupingid;
+            $own = groups_get_all_groups($quizobj->get_courseid(), $userid, $grouping, 'g.*', false, true);
+            [$insql, $inparams] = $DB->get_in_or_equal(array_keys($own), SQL_PARAMS_NAMED, 'own', true, 0);
+            $where = "AND EXISTS (SELECT 1 FROM {groups_members} gm WHERE gm.userid = qa.userid AND gm.groupid $insql)";
+            $params += $inparams;
         }
         $attempts = $DB->get_records_sql(
             "SELECT qa.uniqueid, qa.id, qa.userid, qa.sumgrades, q.questionid
@@ -237,7 +237,7 @@ class case_analytics {
             $values = $this->values($times, "$this->slot-$tab->tabkey", 'seconds', true);
             $rows[] = [
                 'key' => $tab->tabkey,
-                'name' => format_string($tab->title, true, ['context' => $context, 'escape' => false]),
+                'name' => tabs::title($tab, $context),
                 'measured' => count($values['all']),
                 'readers' => count(array_filter($values['all'])),
                 'median' => self::median($values['all']),

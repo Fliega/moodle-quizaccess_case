@@ -251,4 +251,127 @@ final class analytics_test extends case_testcase {
         $this->assertSame(0, $DB->count_records('quizaccess_case_progress', ['attemptid' => 999999]));
         $this->assertGreaterThan(0, $attempt->get_attemptid());
     }
+
+    /**
+     * Groups that separate nobody: only for messages, or outside of the grouping of the quiz.
+     */
+    public function test_groups_that_do_not_count(): void {
+        global $DB;
+        $this->make_quiz();
+        $generator = $this->getDataGenerator();
+        $teacher = $generator->create_and_enrol($this->course, 'teacher');
+        $ann = $this->learner(1, 1, 40, 10);
+        $count = fn(): int => (new case_analytics(quiz_settings::create($this->quiz->id), 1, 0, (int) $teacher->id))->count();
+        $chat = $generator->create_group(['courseid' => $this->course->id, 'participation' => 0]);
+        groups_add_member($chat, $teacher);
+        groups_add_member($chat, $ann->get_userid());
+        $this->assertSame(0, $count(), 'A group for messages opens nothing.');
+        $ward = $generator->create_group(['courseid' => $this->course->id]);
+        groups_add_member($ward, $teacher);
+        groups_add_member($ward, $ann->get_userid());
+        $this->assertSame(1, $count());
+        $grouping = $generator->create_grouping(['courseid' => $this->course->id]);
+        $DB->set_field('course_modules', 'groupingid', $grouping->id, ['id' => $this->quiz->cmid]);
+        rebuild_course_cache($this->course->id, true);
+        $this->assertSame(0, $count(), 'The quiz works with other groups.');
+        groups_assign_grouping($grouping->id, $ward->id);
+        $this->assertSame(1, $count());
+    }
+
+    /**
+     * A group in another course says nothing about this one.
+     */
+    public function test_group_of_another_course(): void {
+        $this->make_quiz();
+        $generator = $this->getDataGenerator();
+        $teacher = $generator->create_and_enrol($this->course, 'teacher');
+        $ann = $this->learner(1, 1, 40, 10);
+        $course = $generator->create_course();
+        $group = $generator->create_group(['courseid' => $course->id]);
+        foreach ([$teacher->id, $ann->get_userid()] as $id) {
+            $generator->enrol_user($id, $course->id);
+            groups_add_member($group, $id);
+        }
+        $this->assertSame(0, (new case_analytics(quiz_settings::create($this->quiz->id), 1, 0, (int) $teacher->id))->count());
+    }
+
+    /**
+     * Names with signs are complete in the report.
+     */
+    public function test_signs_in_the_report(): void {
+        global $DB, $PAGE;
+        $this->make_quiz();
+        $DB->set_field('qtype_exhibit_tabs', 'title', 'Na<135 & p<0.05', ['tabkey' => 'chart']);
+        \question_bank::notify_question_edited($DB->get_field('question', 'id', ['qtype' => 'exhibit']));
+        $this->learner(1, 1, 40, 10);
+        $this->setAdminUser();
+        $quizobj = quiz_settings::create($this->quiz->id);
+        $analytics = new case_analytics($quizobj, 1);
+        $this->assertSame('Na<135 & p<0.05', $analytics->tabs()[0]['name']);
+        $PAGE->set_url('/mod/quiz/accessrule/case/report.php');
+        $html = $PAGE->get_renderer('core')->render(new output\report($quizobj, $analytics, 'all', $PAGE->url));
+        $this->assertSame(2, substr_count($html, 'Na&lt;135 &amp; p&lt;0.05'));
+    }
+
+    /**
+     * Slots that cannot carry evidence: they do not exist, or question and exhibit are mixed up.
+     *
+     * @return array
+     */
+    public static function wrong_slots_provider(): array {
+        return [
+            'the question as exhibit' => [2, 3],
+            'the exhibit as question' => [1, 1],
+            'mixed up' => [1, 2],
+            'no such question' => [99, 1],
+            'no such exhibit' => [2, 99],
+        ];
+    }
+
+    /**
+     * Such evidence is refused with a sentence for people, not with the name of a table.
+     *
+     * @dataProvider wrong_slots_provider
+     * @param int $slot
+     * @param int $exhibit
+     */
+    public function test_evidence_on_wrong_slots(int $slot, int $exhibit): void {
+        global $DB;
+        $this->make_quiz();
+        $this->setAdminUser();
+        try {
+            save_evidence::execute($this->quiz->cmid, $slot, $exhibit, '[{"t":"chart","p":0,"s":4,"e":11}]');
+            $this->fail('It was saved.');
+        } catch (\moodle_exception $exception) {
+            $this->assertSame('error_evidence', $exception->errorcode);
+        }
+        $this->assertSame(0, $DB->count_records('quizaccess_case_evidence'));
+    }
+
+    /**
+     * Evidence of one quiz cannot be changed with the number of another one, and a non-editing teacher changes nothing.
+     */
+    public function test_evidence_of_another_quiz(): void {
+        global $DB;
+        $this->make_quiz();
+        $this->setAdminUser();
+        save_evidence::execute($this->quiz->cmid, 2, 1, '[{"t":"chart","p":0,"s":4,"e":11}]');
+        $first = $this->quiz;
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $mine = $generator->create_module('quiz', ['course' => $course->id]);
+        $teacher = $generator->create_and_enrol($course, 'editingteacher');
+        $generator->enrol_user($teacher->id, $this->course->id, 'teacher');
+        $this->setUser($teacher);
+        $refusals = [$mine->cmid => \moodle_exception::class, $first->cmid => \required_capability_exception::class];
+        foreach ($refusals as $cmid => $class) {
+            try {
+                save_evidence::execute($cmid, 2, 1, '[]');
+                $this->fail('It was accepted.');
+            } catch (\moodle_exception $exception) {
+                $this->assertInstanceOf($class, $exception);
+            }
+        }
+        $this->assertSame(1, $DB->count_records('quizaccess_case_evidence', ['quizid' => $first->id]));
+    }
 }

@@ -17,6 +17,7 @@
 namespace quizaccess_case\local;
 
 use mod_quiz\quiz_attempt;
+use mod_quiz\quiz_settings;
 use moodle_exception;
 use qtype_exhibit\local\annotations;
 use question_display_options;
@@ -92,7 +93,7 @@ class evidence {
                 }
             }
         }
-        return ['edit' => $edit, 'items' => $items];
+        return ['edit' => $edit, 'max' => self::MAX_RANGES, 'items' => $items];
     }
 
     /**
@@ -122,12 +123,22 @@ class evidence {
      */
     public static function save(int $quizid, int $slot, int $exhibit, array $ranges): void {
         global $DB, $USER;
-        $random = self::random_slots($quizid);
-        if (isset($random[$slot]) || isset($random[$exhibit]) || $slot === $exhibit) {
+        $slotid = 0;
+        $exhibitid = 0;
+        $structure = quiz_settings::create($quizid)->get_structure();
+        // A random slot has the type "random", so it is neither.
+        foreach ($structure->get_slots() as $row) {
+            $type = $structure->get_question_type_for_slot($row->slot);
+            if ((int) $row->slot === $exhibit && $type === 'exhibit') {
+                $exhibitid = (int) $row->id;
+            } else if ((int) $row->slot === $slot && !in_array($type, ['exhibit', 'random'], true)) {
+                $slotid = (int) $row->id;
+            }
+        }
+        // Evidence can be removed also after the exhibit has gone.
+        if (!$slotid || ($ranges && !$exhibitid)) {
             throw new moodle_exception('error_evidence', 'quizaccess_case');
         }
-        $slotid = $DB->get_field('quiz_slots', 'id', ['quizid' => $quizid, 'slot' => $slot], MUST_EXIST);
-        $exhibitid = $DB->get_field('quiz_slots', 'id', ['quizid' => $quizid, 'slot' => $exhibit], MUST_EXIST);
         $transaction = $DB->start_delegated_transaction();
         $DB->delete_records('quizaccess_case_evidence', ['slotid' => $slotid]);
         if ($ranges) {

@@ -96,3 +96,58 @@ Feature: Exhibit and questions side by side
     Then I should see "years old"
     And ".qacase-pane-left .history" "css_element" should not be visible
     And ".qacase-pane-left .comment" "css_element" should not be visible
+
+  @javascript
+  Scenario: A teacher links a passage to a question, and the learner finds it in the review
+    Given user "student1" has attempted "Case exam" with responses:
+      | slot | response |
+      | 2    | True     |
+      | 3    | False    |
+    And I am on the "Case exam > student1 > Attempt 1" "mod_quiz > Attempt review" page logged in as teacher1
+    When I click on "Use selected text as evidence" "button" in the "Restrict fluids?" "question"
+    Then I should see "Select a passage in the exhibit first."
+    When I select the passage "years old" in the exhibit
+    And I click on "Use selected text as evidence" "button" in the "Restrict fluids?" "question"
+    Then I should see "Evidence saved."
+    When I am on the "Case exam > student1 > Attempt 1" "mod_quiz > Attempt review" page logged in as student1
+    Then "Use selected text as evidence" "button" should not exist
+    And "Show evidence" "button" should not exist in the "Stop the thiazide?" "question"
+    When I click on "Show evidence" "button" in the "Restrict fluids?" "question"
+    Then "//mark[contains(@class, 'qexh-evidence')][.='years old']" "xpath_element" should be visible
+
+  @javascript
+  Scenario: With separate groups a teacher reads only about the own group
+    Given the following "users" exist:
+      | username | firstname | lastname | email                |
+      | teacher2 | Sam       | Okoro    | teacher2@example.com |
+      | teacher3 | Mia       | Lang     | teacher3@example.com |
+    And the following "course enrolments" exist:
+      | user     | course | role    |
+      | teacher2 | NUR301 | teacher |
+      | teacher3 | NUR301 | teacher |
+    And the following "groups" exist:
+      | name   | course | idnumber | participation |
+      | Ward 1 | NUR301 | w1       | 1             |
+      | Choir  | NUR301 | choir    | 0             |
+    And the following "group members" exist:
+      | user     | group |
+      | student1 | w1    |
+      | teacher2 | w1    |
+      | student1 | choir |
+      | teacher3 | choir |
+    And the following "role capability" exists:
+      | role                          | teacher |
+      | quizaccess/case:viewtelemetry | allow   |
+    And user "student1" has attempted "Case exam" with responses:
+      | slot | response |
+      | 2    | True     |
+    And I am on the "Case exam" "quiz activity editing" page logged in as teacher1
+    And I expand all fieldsets
+    And I set the field "Group mode" to "Separate groups"
+    And I press "Save and display"
+    When I am on the "Case exam" "quiz activity" page logged in as teacher2
+    And I follow "Reading report"
+    Then I should see "Finished attempts: 1"
+    When I am on the "Case exam" "quiz activity" page logged in as teacher3
+    And I follow "Reading report"
+    Then I should see "Nobody has finished this quiz yet."

@@ -18,6 +18,7 @@ namespace quizaccess_case\output;
 
 use mod_quiz\quiz_settings;
 use moodle_url;
+use qtype_exhibit\local\tabs;
 use qtype_exhibit\local\variables;
 use qtype_exhibit\output\tab_content;
 use question_bank;
@@ -164,7 +165,7 @@ class report implements renderable, templatable {
             array_combine($names, $names)
         );
         return array_values(array_map(static fn($tab): array => [
-            'title' => format_string($tab->title, true, ['context' => $context, 'escape' => false]),
+            'title' => tabs::title($tab, $context),
             'icon' => tab_content::icon($tab->contenttype),
             'html' => $content->render($tab),
         ], $question->options->tabs));
